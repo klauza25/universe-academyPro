@@ -685,11 +685,11 @@ body {
 --------------------------------------------------------------------------- */
 
 .ua-sidebar {
-    width: 302px;
-    padding: 30px 24px 26px;
-    gap: 28px;
-    border-radius: 0 36px 36px 0;
-    box-shadow: 18px 0 60px var(--ua-shadow);
+    width: 276px;
+    padding: 22px 18px 20px;
+    gap: 18px;
+    border-radius: 0 30px 30px 0;
+    box-shadow: 14px 0 48px var(--ua-shadow);
     background:
         radial-gradient(130% 60% at 0 0,
             color-mix(in srgb, var(--ua-brand) 7%, transparent), transparent 72%),
@@ -697,24 +697,24 @@ body {
 }
 
 .ua-brand {
-    gap: 14px;
-    padding: 0 4px 26px;
+    gap: 11px;
+    padding: 0 2px 18px;
 }
 
 .ua-brand-mark {
-    width: 52px;
-    height: 52px;
-    border-radius: 17px;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
 }
 
-.ua-brand-mark img { padding: 9px !important; }
+.ua-brand-mark img { padding: 7px !important; }
 
-.ua-brand-name { font-size: 1.02rem; }
-.ua-brand-sub  { font-size: .69rem; margin-top: 3px; }
+.ua-brand-name { font-size: .92rem; }
+.ua-brand-sub  { font-size: .64rem; margin-top: 2px; }
 
 .ua-nav {
-    gap: 6px;
-    padding-right: 5px;
+    gap: 3px;
+    padding-right: 4px;
     scrollbar-width: thin;
     scrollbar-color: var(--ua-surface-scroll) transparent;
 }
@@ -723,20 +723,20 @@ body {
 .ua-nav::-webkit-scrollbar-thumb { border-radius: 999px; }
 
 .ua-nav-label {
-    padding: 0 14px;
-    margin: 20px 0 8px;
-    font-size: .66rem;
-    letter-spacing: .15em;
+    padding: 0 12px;
+    margin: 14px 0 6px;
+    font-size: .62rem;
+    letter-spacing: .14em;
 }
 
 .ua-nav-label:first-of-type { margin-top: 0; }
 
 .ua-nav-link {
-    gap: 14px;
-    min-height: 52px;
-    padding: 11px 14px;
-    border-radius: 18px;
-    font-size: .9rem;
+    gap: 11px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    font-size: .84rem;
     letter-spacing: -.005em;
 }
 
@@ -745,10 +745,10 @@ body {
 .ua-nav-link > .ua-icon {
     box-sizing: border-box;
     flex: none;
-    width: 40px;
-    height: 40px;
-    padding: 10px;
-    border-radius: 13px;
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+    border-radius: 10px;
     background: var(--ua-surface-2);
     color: var(--ua-nav-text);
     stroke-width: 2;
@@ -771,41 +771,41 @@ body {
 }
 
 .ua-nav-count {
-    height: 24px;
-    padding: 0 8px;
-    font-size: .7rem;
+    height: 21px;
+    padding: 0 7px;
+    font-size: .65rem;
 }
 
 .ua-side-bottom {
-    gap: 10px;
-    padding-top: 20px;
+    gap: 6px;
+    padding-top: 14px;
 }
 
 .ua-user-mini {
-    gap: 14px;
-    padding: 14px;
-    border-radius: 18px;
+    gap: 11px;
+    padding: 10px;
+    border-radius: 14px;
 }
 
 .ua-user-mini .ua-avatar {
-    width: 46px;
-    height: 46px;
-    font-size: .8rem;
+    width: 38px;
+    height: 38px;
+    font-size: .72rem;
 }
 
-.ua-user-mini-name { font-size: .84rem; }
-.ua-user-mini-role { font-size: .7rem; }
+.ua-user-mini-name { font-size: .78rem; }
+.ua-user-mini-role { font-size: .65rem; }
 
 @media (max-width: 899px) {
     .ua-sidebar {
-        width: min(320px, 88vw);
-        padding: 24px 20px 22px;
-        border-radius: 0 30px 30px 0;
+        width: min(290px, 86vw);
+        padding: 18px 16px 16px;
+        border-radius: 0 26px 26px 0;
     }
 
-    .ua-brand-mark { width: 48px; height: 48px; border-radius: 15px; }
-    .ua-nav-link { min-height: 48px; }
-    .ua-nav-link > .ua-icon { width: 38px; height: 38px; padding: 9px; }
+    .ua-brand-mark { width: 42px; height: 42px; border-radius: 13px; }
+    .ua-nav-link { min-height: 40px; }
+    .ua-nav-link > .ua-icon { width: 30px; height: 30px; padding: 7px; }
 }
 
 /* ---- Bannières (cookies / installation PWA) ------------------------------ */
@@ -904,7 +904,7 @@ html[data-theme="dark"] .ua-login-title {
     .ua-sidebar { padding-top: 20px; padding-bottom: 18px; gap: 18px; }
     .ua-brand { padding-bottom: 16px; }
     .ua-nav-label { margin-top: 12px; }
-    .ua-nav-link { min-height: 46px; padding-top: 8px; padding-bottom: 8px; }
+    .ua-nav-link { min-height: 38px; padding-top: 6px; padding-bottom: 6px; }
     .ua-user-mini { padding: 10px; }
 }
 
