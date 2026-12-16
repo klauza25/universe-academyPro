@@ -5,17 +5,17 @@
 {% block meta_description %}{% translate "Connectez-vous à votre espace de formation sur" %} {{ plateforme.nom }}.{% endblock %}
 
 {% block body %}
-<div class="min-h-screen flex items-center justify-center px-4 py-10 bg-slate-50">
+<div class="ua-login-page min-h-screen flex items-center justify-center px-4 py-10">
     <div class="w-full max-w-md">
         <div class="mb-8 text-center">
-            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full shadow-sm ring-1 ring-slate-200">
+            <div class="ua-login-logo mx-auto mb-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full shadow-sm ring-1 ring-slate-200">
                 <img src="{% static 'img/logo-univers.jpg' %}" alt="{{ plateforme.nom }}" class="h-14 w-14 object-cover">
             </div>
-            <h1 class="text-2xl font-semibold text-slate-900">{{ plateforme.nom }}</h1>
+            <h1 class="ua-login-title text-2xl font-semibold text-slate-900">{{ plateforme.nom }}</h1>
             <p class="mt-1 text-sm text-slate-500">{{ plateforme.signature }}</p>
         </div>
 
-        <div class="rounded-2xl bg-white shadow-xl shadow-slate-200/60 ring-1 ring-slate-200">
+        <div class="ua-login-card rounded-2xl bg-white shadow-xl shadow-slate-200/60 ring-1 ring-slate-200">
             <div class="px-6 py-8 sm:px-8">
                 <div class="mb-6 text-center">
                     <h2 class="text-xl font-semibold text-slate-900">{% translate "Se connecter" %}</h2>
@@ -46,7 +46,7 @@
                         <label for="{{ form.password.id_for_label }}" class="block text-sm font-medium text-slate-700">{{ form.password.label }}</label>
                         <span class="relative block">
                             {{ form.password }}
-                            <button type="button" class="absolute inset-y-0 right-0 px-3 text-sm font-medium text-slate-600 hover:text-slate-900"
+                            <button type="button" class="ua-login-toggle absolute inset-y-0 right-0 px-3 text-sm font-medium text-slate-600 hover:text-slate-900"
                                     data-password-toggle aria-controls="{{ form.password.id_for_label }}"
                                     aria-pressed="false" data-show-label="{% translate 'Afficher' %}"
                                     data-hide-label="{% translate 'Masquer' %}">{% translate "Afficher" %}</button>
@@ -54,15 +54,15 @@
                         {% for error in form.password.errors %}<span class="block text-sm text-rose-700">{{ error }}</span>{% endfor %}
                     </p>
                     <p class="text-right">
-                        <a href="{% url 'core:password-reset' %}" class="text-sm font-medium text-slate-600 transition hover:text-slate-900">{% translate "Mot de passe oublié ?" %}</a>
+                        <a href="{% url 'core:password-reset' %}" class="ua-login-link text-sm font-medium text-slate-600 transition hover:text-slate-900">{% translate "Mot de passe oublié ?" %}</a>
                     </p>
-                    <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10">{% translate "Se connecter" %}</button>
+                    <button type="submit" class="ua-login-submit w-full rounded-lg px-4 py-2.5 text-sm font-medium text-white transition focus:outline-none focus:ring-2 focus:ring-slate-900/10">{% translate "Se connecter" %}</button>
                 </form>
             </div>
         </div>
 
         <p class="mt-6 text-center text-sm text-slate-500">
-            <a href="{% url 'core:home' %}" class="transition hover:text-slate-900">← {% translate "Retour à l'accueil" %}</a>
+            <a href="{% url 'core:home' %}" class="ua-login-back transition hover:text-slate-900">← {% translate "Retour à l'accueil" %}</a>
         </p>
     </div>
 </div>

@@ -24,7 +24,11 @@
         <div class="ua-side-bottom">
             <div class="ua-user-mini">
                 {% if user_avatar_url %}
-                <img src="{{ user_avatar_url }}" alt="" class="ua-avatar object-cover">
+                <span class="ua-avatar">
+                    <img src="{{ user_avatar_url }}" alt="" class="h-full w-full object-cover"
+                         onerror="this.remove();this.nextElementSibling.classList.remove('hidden');">
+                    <span class="hidden">{{ user_initials }}</span>
+                </span>
                 {% else %}
                 <span class="ua-avatar">{{ user_initials }}</span>
                 {% endif %}
@@ -134,7 +138,11 @@
                     <a href="{% url 'core:dashboard:profile' %}" class="flex items-center gap-3 min-w-0"
                        title="{% translate 'Mon profil' %}">
                         {% if user_avatar_url %}
-                        <img src="{{ user_avatar_url }}" alt="" class="ua-avatar ua-avatar-lg object-cover">
+                        <span class="ua-avatar ua-avatar-lg">
+                            <img src="{{ user_avatar_url }}" alt="" class="h-full w-full object-cover"
+                                 onerror="this.remove();this.nextElementSibling.classList.remove('hidden');">
+                            <span class="hidden">{{ user_initials }}</span>
+                        </span>
                         {% else %}
                         <span class="ua-avatar ua-avatar-lg">{{ user_initials }}</span>
                         {% endif %}

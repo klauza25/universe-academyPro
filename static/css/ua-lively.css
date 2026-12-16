@@ -1,0 +1,942 @@
+/* ---------------------------------------------------------------------------
+   Univers Academy — couche « vivante ».
+
+   Surcharge légère chargée après output.css : elle ne remplace pas le design
+   system, elle lui ajoute du mouvement (survol, entrée, réponse au clic) et
+   quelques détails ludiques. Tout passe par les tokens --ua-* : le thème
+   sombre et l'impression restent cohérents sans dupliquer de règles.
+
+   Accessibilité : tout est désactivé sous `prefers-reduced-motion: reduce`.
+--------------------------------------------------------------------------- */
+
+:root {
+    --ua-spring: cubic-bezier(.22, 1, .36, 1);
+    --ua-glow: rgba(91, 91, 246, .35);
+    --ua-glow: color-mix(in srgb, var(--ua-brand) 36%, transparent);
+    --ua-sheen: rgba(255, 255, 255, .38);
+    --ua-sheen: color-mix(in srgb, var(--ua-surface) 62%, transparent);
+}
+
+/* ---- Toile de fond animée ------------------------------------------------- */
+
+body {
+    background-color: var(--ua-canvas);
+    background-image:
+        radial-gradient(circle, rgba(91, 91, 246, .07) 1px, transparent 1.4px),
+        radial-gradient(56rem 40rem at 6% -8%, var(--ua-glow), transparent 62%),
+        radial-gradient(48rem 34rem at 96% 4%, rgba(124, 58, 237, .14), transparent 62%),
+        radial-gradient(52rem 38rem at 52% 112%, rgba(2, 132, 199, .12), transparent 62%);
+    background-size: 26px 26px, 140% 140%, 130% 130%, 150% 150%;
+    background-attachment: fixed;
+    animation: ua-aurora 26s ease-in-out infinite alternate;
+}
+
+@keyframes ua-aurora {
+    from { background-position: 0 0, 0 0, 0 0, 0 0; }
+    to   { background-position: 12px 10px, 5% 4%, -5% 3%, 4% -4%; }
+}
+
+/* ---- Entréées échelonnées (armées par ua-lively.js) ---------------------- */
+
+.ua-reveal {
+    opacity: 0;
+    transform: translateY(18px) scale(.985);
+    transition: opacity .55s var(--ua-spring), transform .55s var(--ua-spring);
+    transition-delay: var(--ua-reveal-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+.ua-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* ---- Hero : orbes flottants, dégradé vivant ------------------------------ */
+
+.ua-hero {
+    background-size: 220% 220%;
+    animation:
+        ua-hero-in .65s var(--ua-spring) both,
+        ua-hero-flow 18s ease-in-out infinite alternate;
+}
+
+@keyframes ua-hero-in {
+    from { opacity: 0; transform: translateY(-14px) scale(.985); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes ua-hero-flow {
+    from { background-position: 0% 50%; }
+    to   { background-position: 100% 50%; }
+}
+
+.ua-hero::before { animation: ua-float-a 9s ease-in-out infinite alternate; }
+.ua-hero::after  { animation: ua-float-b 11s ease-in-out infinite alternate; }
+.ua-hero-card    { animation: ua-float-c 6s ease-in-out infinite alternate; }
+
+@keyframes ua-float-a {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(-18px, 16px, 0) scale(1.08); }
+}
+
+@keyframes ua-float-b {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(22px, -14px, 0) scale(1.14); }
+}
+
+@keyframes ua-float-c {
+    from { transform: translateY(calc(-50% - 4px)); }
+    to   { transform: translateY(calc(-50% + 6px)); }
+}
+
+.ua-hero-title { text-shadow: 0 3px 18px rgba(15, 23, 42, .14); }
+
+.ua-hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; }
+
+.ua-hero-eyebrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, .55);
+    animation: ua-ping 2.4s ease-out infinite;
+}
+
+@keyframes ua-ping {
+    0%   { box-shadow: 0 0 0 0 rgba(255, 255, 255, .55); }
+    70%  { box-shadow: 0 0 0 9px rgba(255, 255, 255, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+/* ---- Navigation latérale ------------------------------------------------- */
+
+.ua-brand-mark {
+    transition: transform .4s var(--ua-spring), box-shadow .3s ease;
+}
+
+.ua-brand:hover .ua-brand-mark {
+    transform: rotate(-10deg) scale(1.08);
+    box-shadow: 0 16px 30px var(--ua-shadow-brand);
+}
+
+.ua-nav-link {
+    position: relative;
+    transition: background-color .2s ease, color .2s ease,
+        transform .25s var(--ua-spring), box-shadow .2s ease;
+}
+
+.ua-nav-link::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 24%;
+    bottom: 24%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--ua-brand);
+    transform: scaleY(0);
+    transform-origin: center;
+    transition: transform .28s var(--ua-spring);
+}
+
+.ua-nav-link:hover { transform: translateX(4px); }
+.ua-nav-link:hover::before,
+.ua-nav-link.is-active::before { transform: scaleY(1); }
+
+.ua-nav-link:hover .ua-icon,
+.ua-icon-btn:hover .ua-icon { animation: ua-wiggle .55s ease; }
+
+@keyframes ua-wiggle {
+    0%, 100% { transform: rotate(0) scale(1); }
+    25%      { transform: rotate(-14deg) scale(1.12); }
+    55%      { transform: rotate(10deg) scale(1.08); }
+    80%      { transform: rotate(-4deg) scale(1.02); }
+}
+
+.ua-nav-count {
+    transition: transform .3s var(--ua-spring), box-shadow .3s ease;
+}
+
+.ua-nav-link:hover .ua-nav-count {
+    animation: ua-pop .5s var(--ua-spring);
+    box-shadow: 0 6px 14px var(--ua-shadow);
+}
+
+@keyframes ua-pop {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.28) rotate(-6deg); }
+    70%  { transform: scale(.94) rotate(3deg); }
+    100% { transform: scale(1); }
+}
+
+/* ---- Barre supérieure ---------------------------------------------------- */
+
+.ua-icon-btn,
+.ua-back-btn,
+.ua-refresh-btn {
+    transition: color .2s ease, background-color .2s ease,
+        transform .25s var(--ua-spring), box-shadow .25s ease;
+}
+
+.ua-icon-btn:hover {
+    background: var(--ua-brand-soft);
+    transform: translateY(-3px) rotate(-7deg) scale(1.07);
+    box-shadow: 0 16px 28px var(--ua-shadow-brand);
+}
+
+.ua-icon-btn:active { transform: scale(.92); }
+
+.ua-search {
+    transition: transform .25s var(--ua-spring), box-shadow .25s ease;
+}
+
+.ua-search:focus-within {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 36px var(--ua-shadow-brand), 0 0 0 2px var(--ua-brand-soft);
+}
+
+.ua-search:focus-within .ua-icon { animation: ua-wiggle .5s ease; }
+
+.ua-chip { transition: transform .25s var(--ua-spring), box-shadow .25s ease; }
+.ua-chip:hover { transform: translateY(-2px); box-shadow: 0 18px 32px var(--ua-shadow); }
+
+.ua-profile { transition: transform .3s var(--ua-spring), box-shadow .3s ease; }
+.ua-profile:hover { transform: translateY(-2px); box-shadow: 0 18px 34px var(--ua-shadow); }
+
+.ua-avatar,
+.ua-avatar-sm,
+.ua-avatar-lg,
+.ua-avatar-xl {
+    transition: transform .4s var(--ua-spring), box-shadow .3s ease;
+}
+
+.ua-profile:hover .ua-avatar,
+.ua-user-mini:hover .ua-avatar {
+    transform: rotate(-9deg) scale(1.09);
+    box-shadow: 0 10px 24px var(--ua-shadow-brand);
+}
+
+.ua-switch button,
+.ua-switch input[type="submit"] {
+    transition: transform .2s var(--ua-spring), color .2s ease, background-color .2s ease;
+}
+
+.ua-switch button:hover,
+.ua-switch input[type="submit"]:hover { transform: translateY(-2px); }
+
+.ua-switch .is-on { animation: ua-pop .4s var(--ua-spring); }
+
+/* ---- Cartes et statistiques ---------------------------------------------- */
+
+.ua-card {
+    transition: transform .32s var(--ua-spring), box-shadow .32s ease,
+        border-color .32s ease;
+}
+
+.ua-card:not(.ua-stat):hover {
+    transform: translateY(-5px);
+    border-color: var(--ua-brand-soft);
+    box-shadow: 0 26px 52px var(--ua-shadow);
+}
+
+.ua-stat {
+    position: relative;
+    isolation: isolate;
+}
+
+.ua-stat::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(135deg, var(--ua-glow), transparent 58%);
+    opacity: 0;
+    transition: opacity .3s ease;
+    pointer-events: none;
+}
+
+.ua-stat:hover {
+    transform: translateY(-7px) scale(1.01);
+    border-color: var(--ua-brand-soft);
+    box-shadow: 0 26px 48px var(--ua-shadow), 0 0 0 1px var(--ua-brand-soft);
+}
+
+.ua-stat:hover::before { opacity: .55; }
+
+.ua-stat-icon {
+    transition: transform .4s var(--ua-spring), box-shadow .3s ease;
+}
+
+.ua-stat:hover .ua-stat-icon {
+    transform: rotate(-12deg) scale(1.16);
+    box-shadow: 0 12px 24px var(--ua-shadow-brand);
+}
+
+.ua-stat-value {
+    display: inline-block;
+    transform-origin: left center;
+    transition: transform .35s var(--ua-spring);
+}
+
+.ua-stat:hover .ua-stat-value { transform: scale(1.06); }
+
+.ua-compteur {
+    border-radius: 16px;
+    transition: transform .3s var(--ua-spring), background-color .3s ease;
+}
+
+.ua-compteur:hover { transform: translateY(-4px); background: var(--ua-surface-hover); }
+.ua-compteur:hover .ua-compteur-icon { animation: ua-wiggle .5s ease; }
+
+/* ---- Tableaux et listes -------------------------------------------------- */
+
+.ua-table tbody tr {
+    transition: transform .25s var(--ua-spring);
+}
+
+.ua-table tbody tr:hover { transform: translateX(4px); }
+.ua-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--ua-brand); }
+.ua-table tbody tr:hover .ua-cell-title { color: var(--ua-brand-dark); }
+
+.ua-cell-title { transition: color .2s ease; }
+
+.ua-list-row {
+    border-radius: 12px;
+    transition: transform .25s var(--ua-spring), padding .25s ease,
+        background-color .25s ease;
+}
+
+.ua-list-row:hover {
+    transform: translateX(5px);
+    padding-left: 10px;
+    padding-right: 10px;
+    background: var(--ua-surface-hover);
+}
+
+/* ---- Badges -------------------------------------------------------------- */
+
+.ua-badge {
+    transition: transform .28s var(--ua-spring), box-shadow .28s ease;
+}
+
+.ua-badge:hover {
+    transform: translateY(-2px) scale(1.07);
+    box-shadow: 0 8px 16px var(--ua-shadow);
+}
+
+/* ---- Boutons : lift, halo, balayage lumineux, appui ---------------------- */
+
+.ua-btn,
+.ua-login-submit,
+.ua-landing-cta {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition: transform .25s var(--ua-spring), box-shadow .25s ease,
+        background-color .2s ease, filter .2s ease;
+}
+
+.ua-btn::after,
+.ua-login-submit::after,
+.ua-landing-cta::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    bottom: -40%;
+    left: -65%;
+    width: 42%;
+    background: linear-gradient(90deg, transparent, var(--ua-sheen), transparent);
+    transform: skewX(-22deg);
+    pointer-events: none;
+    transition: left .6s var(--ua-spring);
+}
+
+.ua-btn:hover::after,
+.ua-login-submit:hover::after,
+.ua-landing-cta:hover::after { left: 130%; }
+
+.ua-btn:hover,
+.ua-login-submit:hover,
+.ua-landing-cta:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 18px 34px var(--ua-shadow-brand);
+}
+
+.ua-btn:active,
+.ua-login-submit:active,
+.ua-landing-cta:active { transform: translateY(0) scale(.97); }
+
+.ua-btn .ua-icon,
+.ua-login-submit .ua-icon,
+.ua-landing-cta .ua-icon {
+    transition: transform .3s var(--ua-spring);
+}
+
+.ua-btn:hover .ua-icon,
+.ua-login-submit:hover .ua-icon,
+.ua-landing-cta:hover .ua-icon { transform: translateX(3px) scale(1.12); }
+
+[data-ua-back]:hover .ua-icon { transform: translateX(-3px) scale(1.12); }
+[data-ua-refresh]:hover .ua-icon { animation: ua-spin-once .6s var(--ua-spring); }
+
+@keyframes ua-spin-once { to { transform: rotate(360deg); } }
+
+/* ---- Formulaires --------------------------------------------------------- */
+
+.ua-form input:focus,
+.ua-form select:focus,
+.ua-form textarea:focus,
+.ua-login-card input:focus {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px var(--ua-shadow), 0 0 0 3px var(--ua-brand-soft);
+}
+
+.ua-form input,
+.ua-form select,
+.ua-form textarea,
+.ua-login-card input {
+    transition: border-color .2s ease, box-shadow .2s ease,
+        transform .2s var(--ua-spring), background-color .2s ease;
+}
+
+/* ---- Notifications : pop de l'icône -------------------------------------- */
+
+.ua-toast.is-en-place .ua-toast-icone {
+    animation: ua-pop .55s var(--ua-spring) .12s both;
+}
+
+.ua-toast-fermer { transition: transform .2s var(--ua-spring), background-color .2s ease; }
+.ua-toast-fermer:hover { transform: rotate(90deg); }
+
+/* ---- OnDes clics et étincelles ------------------------------------------- */
+
+.ua-ripple-host { position: relative; overflow: hidden; }
+
+.ua-ripple {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .28;
+    pointer-events: none;
+    transform: scale(0);
+    animation: ua-ripple .62s ease-out forwards;
+}
+
+@keyframes ua-ripple {
+    to { transform: scale(18); opacity: 0; }
+}
+
+.ua-sparkle {
+    position: fixed;
+    z-index: 95;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px 2px rgba(255, 255, 255, .75);
+    pointer-events: none;
+    animation: ua-sparkle .85s var(--ua-spring) forwards;
+}
+
+.ua-sparkle--brand {
+    background: var(--ua-brand);
+    box-shadow: 0 0 10px 2px var(--ua-glow);
+}
+
+@keyframes ua-sparkle {
+    0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(.3); }
+    25%  { opacity: 1; }
+    100% { opacity: 0; transform: translate3d(var(--ua-dx, 0), var(--ua-dy, -54px), 0) scale(1.4) rotate(180deg); }
+}
+
+/* ---- Page de connexion --------------------------------------------------- */
+
+.ua-login-page {
+    position: relative;
+    overflow: hidden;
+    background: transparent !important;
+}
+
+.ua-login-page::before,
+.ua-login-page::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    border-radius: 50%;
+    filter: blur(58px);
+    pointer-events: none;
+}
+
+.ua-login-page::before {
+    width: 24rem;
+    height: 24rem;
+    top: -7rem;
+    left: -7rem;
+    background: var(--ua-glow);
+    animation: ua-float-a 10s ease-in-out infinite alternate;
+}
+
+.ua-login-page::after {
+    width: 20rem;
+    height: 20rem;
+    right: -6rem;
+    bottom: -7rem;
+    background: rgba(124, 58, 237, .18);
+    animation: ua-float-b 12s ease-in-out infinite alternate;
+}
+
+.ua-login-page > div { position: relative; z-index: 1; }
+
+.ua-login-logo {
+    animation: ua-logo-float 5s ease-in-out infinite alternate;
+    transition: transform .4s var(--ua-spring), box-shadow .3s ease;
+}
+
+.ua-login-logo:hover {
+    transform: rotate(-12deg) scale(1.08);
+    box-shadow: 0 18px 36px var(--ua-shadow-brand);
+}
+
+@keyframes ua-logo-float {
+    from { transform: translateY(-4px) rotate(-3deg); }
+    to   { transform: translateY(5px) rotate(3deg); }
+}
+
+.ua-login-card {
+    animation: ua-card-in .6s var(--ua-spring) both;
+    backdrop-filter: blur(10px);
+    transition: transform .32s var(--ua-spring), box-shadow .32s ease;
+}
+
+.ua-login-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 30px 60px var(--ua-shadow);
+}
+
+@keyframes ua-card-in {
+    from { opacity: 0; transform: translateY(20px) scale(.97); }
+    to   { opacity: 1; transform: none; }
+}
+
+.ua-login-title {
+    background: linear-gradient(100deg, var(--ua-brand), var(--ua-tone-violet-fg));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.ua-login-card input {
+    border: 1px solid var(--ua-input-border);
+    background: var(--ua-input-bg);
+    color: var(--ua-input-text);
+    border-radius: 12px;
+    padding: 11px 14px;
+}
+
+.ua-login-card input.pr-20 { padding-right: 5.5rem; }
+
+.ua-login-submit {
+    background: linear-gradient(100deg, var(--ua-mark-from), var(--ua-brand));
+    color: #fff;
+    box-shadow: 0 12px 26px var(--ua-shadow-brand);
+}
+
+/* Le bouton « Afficher » reste absolu dans le champ : il ne doit surtout pas
+   hériter de `position: relative` réservé aux simples liens soulignés. */
+.ua-login-toggle {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0 2px;
+    transition: background-size .3s var(--ua-spring), color .2s ease;
+}
+
+.ua-login-toggle:hover { background-size: 100% 2px; }
+
+.ua-login-link,
+.ua-login-back {
+    position: relative;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0 2px;
+    transition: background-size .3s var(--ua-spring), color .2s ease,
+        transform .2s var(--ua-spring);
+}
+
+.ua-login-link:hover,
+.ua-login-back:hover { background-size: 100% 2px; transform: translateY(-1px); }
+
+/* ---- Page d'accueil publique --------------------------------------------- */
+
+.ua-landing {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.ua-landing > * { position: relative; z-index: 1; }
+
+.ua-landing::before,
+.ua-landing::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(4px);
+}
+
+.ua-landing::before {
+    width: 30rem;
+    height: 30rem;
+    top: -12rem;
+    right: -8rem;
+    background: radial-gradient(circle, rgba(255, 255, 255, .14), transparent 65%);
+    animation: ua-float-b 12s ease-in-out infinite alternate;
+}
+
+.ua-landing::after {
+    width: 22rem;
+    height: 22rem;
+    bottom: -10rem;
+    left: -6rem;
+    background: radial-gradient(circle, rgba(124, 170, 255, .18), transparent 65%);
+    animation: ua-float-a 10s ease-in-out infinite alternate;
+}
+
+.ua-landing-logo {
+    animation: ua-logo-float 5s ease-in-out infinite alternate;
+    transition: transform .4s var(--ua-spring), box-shadow .3s ease;
+}
+
+.ua-landing-logo:hover {
+    transform: rotate(10deg) scale(1.08);
+    box-shadow: 0 20px 42px rgba(0, 0, 0, .3);
+}
+
+.ua-landing-title {
+    background: linear-gradient(100deg, #ffffff 20%, #bfd4ff 50%, #ffffff 80%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: ua-shimmer-text 8s linear infinite;
+}
+
+@keyframes ua-shimmer-text {
+    to { background-position: 220% 0; }
+}
+
+.ua-landing-cta {
+    background: #fff;
+    color: #1e293b;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, .22);
+}
+
+.ua-landing-cta:hover {
+    background: #f8fafc;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, .3);
+}
+
+.ua-landing-link {
+    position: relative;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0 2px;
+    transition: background-size .3s var(--ua-spring), color .2s ease;
+}
+
+.ua-landing-link:hover { background-size: 100% 2px; }
+
+/* ---- Mobile : on allège -------------------------------------------------- */
+
+@media (max-width: 640px) {
+    body { animation: none; background-attachment: scroll; }
+    .ua-hero::before,
+    .ua-hero::after,
+    .ua-hero-card,
+    .ua-hero-eyebrow::before { animation: none; }
+}
+
+/* ---- Impression : zéro animation ----------------------------------------- */
+
+@media print {
+    body { background: var(--ua-surface); animation: none; }
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+        box-shadow: none !important;
+    }
+}
+
+/* ---- Sidebar aérée --------------------------------------------------------
+   La navigation est la colonne vertébrale du tableau de bord : on lui donne
+   de la largeur, des marges généreuses et de vraies pastilles d'icônes au
+   lieu de simples traits posés dans le vide. Tout reste piloté par les tokens.
+--------------------------------------------------------------------------- */
+
+.ua-sidebar {
+    width: 302px;
+    padding: 30px 24px 26px;
+    gap: 28px;
+    border-radius: 0 36px 36px 0;
+    box-shadow: 18px 0 60px var(--ua-shadow);
+    background:
+        radial-gradient(130% 60% at 0 0,
+            color-mix(in srgb, var(--ua-brand) 7%, transparent), transparent 72%),
+        var(--ua-surface);
+}
+
+.ua-brand {
+    gap: 14px;
+    padding: 0 4px 26px;
+}
+
+.ua-brand-mark {
+    width: 52px;
+    height: 52px;
+    border-radius: 17px;
+}
+
+.ua-brand-mark img { padding: 9px !important; }
+
+.ua-brand-name { font-size: 1.02rem; }
+.ua-brand-sub  { font-size: .69rem; margin-top: 3px; }
+
+.ua-nav {
+    gap: 6px;
+    padding-right: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ua-surface-scroll) transparent;
+}
+
+.ua-nav::-webkit-scrollbar { width: 5px; }
+.ua-nav::-webkit-scrollbar-thumb { border-radius: 999px; }
+
+.ua-nav-label {
+    padding: 0 14px;
+    margin: 20px 0 8px;
+    font-size: .66rem;
+    letter-spacing: .15em;
+}
+
+.ua-nav-label:first-of-type { margin-top: 0; }
+
+.ua-nav-link {
+    gap: 14px;
+    min-height: 52px;
+    padding: 11px 14px;
+    border-radius: 18px;
+    font-size: .9rem;
+    letter-spacing: -.005em;
+}
+
+/* Pastille d'icône : le trait est épaissi et le fond crée un vrai repère
+   visuel, surtout quand les libellés sont longs et ellipsés. */
+.ua-nav-link > .ua-icon {
+    box-sizing: border-box;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 10px;
+    border-radius: 13px;
+    background: var(--ua-surface-2);
+    color: var(--ua-nav-text);
+    stroke-width: 2;
+    transition: background-color .25s ease, color .25s ease,
+        transform .35s var(--ua-spring), box-shadow .25s ease;
+}
+
+.ua-nav-link:hover > .ua-icon {
+    animation: none;
+    background: var(--ua-brand-soft);
+    color: var(--ua-brand);
+    transform: rotate(-8deg) scale(1.06);
+}
+
+.ua-nav-link.is-active > .ua-icon {
+    background: var(--ua-surface);
+    color: var(--ua-brand);
+    box-shadow: 0 8px 18px var(--ua-shadow-brand),
+        inset 0 0 0 1px var(--ua-brand-soft);
+}
+
+.ua-nav-count {
+    height: 24px;
+    padding: 0 8px;
+    font-size: .7rem;
+}
+
+.ua-side-bottom {
+    gap: 10px;
+    padding-top: 20px;
+}
+
+.ua-user-mini {
+    gap: 14px;
+    padding: 14px;
+    border-radius: 18px;
+}
+
+.ua-user-mini .ua-avatar {
+    width: 46px;
+    height: 46px;
+    font-size: .8rem;
+}
+
+.ua-user-mini-name { font-size: .84rem; }
+.ua-user-mini-role { font-size: .7rem; }
+
+@media (max-width: 899px) {
+    .ua-sidebar {
+        width: min(320px, 88vw);
+        padding: 24px 20px 22px;
+        border-radius: 0 30px 30px 0;
+    }
+
+    .ua-brand-mark { width: 48px; height: 48px; border-radius: 15px; }
+    .ua-nav-link { min-height: 48px; }
+    .ua-nav-link > .ua-icon { width: 38px; height: 38px; padding: 9px; }
+}
+
+/* ---- Bannières (cookies / installation PWA) ------------------------------ */
+
+#cookie-consent:not([hidden]),
+#pwa-install:not([hidden]) {
+    animation: ua-banniere-in .5s var(--ua-spring) .35s both;
+}
+
+@keyframes ua-banniere-in {
+    from { opacity: 0; transform: translateY(26px) scale(.97); }
+    to   { opacity: 1; transform: none; }
+}
+
+#cookie-consent button,
+#pwa-install button {
+    transition: transform .22s var(--ua-spring), box-shadow .22s ease,
+        background-color .2s ease;
+}
+
+#cookie-consent button:hover,
+#pwa-install button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px var(--ua-shadow);
+}
+
+#cookie-consent button:active,
+#pwa-install button:active { transform: scale(.96); }
+
+/* ---- Correctifs de spécificité en thème sombre ---------------------------
+   input.css remappe `.bg-white` et `.text-slate-900` avec un sélecteur plus
+   spécifique : on reprend la même spécificité pour les éléments qui doivent
+   rester clairs (CTA de l'accueil, logo, titre dégradé du login). */
+
+html[data-theme="dark"] .ua-landing-cta {
+    background: #ffffff !important;
+    color: #1e293b !important;
+}
+
+html[data-theme="dark"] .ua-landing-logo { background: #ffffff !important; }
+
+html[data-theme="dark"] .ua-login-title {
+    color: transparent !important;
+}
+
+/* ---- Responsive fin -------------------------------------------------------
+   Les points de rupture existants restent les mêmes : on resserre seulement
+   les éléments qui se disputaient la place sur petit écran, et on évite les
+   effets de survol « collés » sur les écrans tactiles.
+--------------------------------------------------------------------------- */
+
+@media (max-width: 899px) {
+    .ua-content { padding: 18px 18px 32px; }
+    .ua-page-head { gap: 10px; }
+    .ua-hero { padding: 24px 22px; border-radius: 24px; }
+    .ua-card-pad { padding: 18px; }
+    .ua-search { flex-basis: 240px; }
+}
+
+@media (max-width: 640px) {
+    .ua-login-page { padding-bottom: 190px; }
+    .ua-landing { padding-bottom: 24px; }
+    .ua-content { padding: 16px 12px 28px; }
+    .ua-hero { padding: 20px 18px; border-radius: 20px; }
+    .ua-hero-title { font-size: 1.2rem; }
+    .ua-hero-text { font-size: .82rem; }
+    .ua-hero-actions { gap: 8px; }
+    .ua-hero-actions .ua-btn { flex: 1 1 auto; }
+    .ua-card-pad { padding: 16px; }
+    .ua-stat { padding: 16px; }
+    .ua-stat-value { font-size: 1.45rem; }
+    .ua-compteurs { margin-bottom: 16px; }
+
+    .ua-chat-grille { grid-template-columns: minmax(0, 1fr); }
+    .ua-chat-aside { grid-row: 1; }
+
+    .ua-table { font-size: .78rem; }
+    .ua-table th, .ua-table td { padding: 10px; }
+
+    .ua-topbar { padding: 12px 10px 0; }
+    .ua-topbar-actions,
+    .ua-topbar-right { gap: 5px; }
+    .ua-switch button { padding: 6px 7px; }
+}
+
+@media (max-width: 380px) {
+    /* Sur un écran très étroit, retour et actualisation sont déjà joignables
+       dans le menu PWA : on libère la barre pour l'essentiel. */
+    [data-ua-back], [data-ua-refresh] { display: none; }
+    .ua-switch button { padding: 6px 5px; font-size: .66rem; }
+    .ua-icon-btn { width: 34px; height: 34px; }
+    .ua-profile { padding: 4px; }
+}
+
+@media (max-height: 700px) and (min-width: 900px) {
+    .ua-sidebar { padding-top: 20px; padding-bottom: 18px; gap: 18px; }
+    .ua-brand { padding-bottom: 16px; }
+    .ua-nav-label { margin-top: 12px; }
+    .ua-nav-link { min-height: 46px; padding-top: 8px; padding-bottom: 8px; }
+    .ua-user-mini { padding: 10px; }
+}
+
+@media (hover: none) {
+    .ua-card:not(.ua-stat):hover,
+    .ua-stat:hover,
+    .ua-chip:hover,
+    .ua-profile:hover,
+    .ua-compteur:hover,
+    .ua-icon-btn:hover,
+    .ua-btn:hover,
+    .ua-login-submit:hover,
+    .ua-landing-cta:hover,
+    .ua-nav-link:hover,
+    .ua-nav-link:hover > .ua-icon,
+    .ua-table tbody tr:hover,
+    .ua-list-row:hover { transform: none; }
+
+    .ua-nav-link:hover > .ua-icon { animation: none; }
+    .ua-list-row:hover { padding-left: 0; padding-right: 0; }
+}
+
+/* ---- Respect de prefers-reduced-motion ----------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .ua-reveal { opacity: 1 !important; transform: none !important; }
+    body { background-attachment: fixed; }
+}
