@@ -173,3 +173,26 @@ class PhotoPoseeParLeSuperAdministrateurTests(BusinessTestBase):
         ).content.decode()
         self.assertNotIn(reverse('core:dashboard:user-avatar',
                                  args=[self.super_admin.id]), contenu)
+
+
+class AvatarViewerTests(BusinessTestBase):
+    """La photo de profil est ronde et ouvrable en plein écran."""
+
+    def setUp(self):
+        self.direction.poser_avatar(photo())
+        self.direction.refresh_from_db()
+        self.client = self.client_for(self.direction)
+
+    def test_la_photo_est_cliquable_et_la_visionneuse_est_presente(self):
+        response = self.client.get(reverse('core:dashboard:profile'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-ua-avatar-viewer')
+        self.assertContains(response, 'data-avatar-src')
+        self.assertContains(response, 'Voir ma photo en plein écran')
+        self.assertContains(response, 'id="ua-avatar-dialog"')
+        self.assertContains(response, 'id="ua-avatar-dialog-image"')
+
+    def test_la_grande_photo_du_profil_est_aussi_cliquable(self):
+        response = self.client.get(reverse('core:dashboard:profile'))
+        self.assertContains(response, 'aria-label="Voir la photo en plein écran"')
+        self.assertContains(response, self.direction.avatar.url)

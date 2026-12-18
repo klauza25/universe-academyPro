@@ -69,6 +69,7 @@
         );
 
         Array.prototype.forEach.call(cibles, function (el) {
+            if (el.closest('.ua-sidebar')) return;
             el.classList.add('ua-ripple-host');
 
             el.addEventListener('click', function (event) {

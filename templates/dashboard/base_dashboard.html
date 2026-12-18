@@ -24,11 +24,16 @@
         <div class="ua-side-bottom">
             <div class="ua-user-mini">
                 {% if user_avatar_url %}
-                <span class="ua-avatar">
-                    <img src="{{ user_avatar_url }}" alt="" class="h-full w-full object-cover"
-                         onerror="this.remove();this.nextElementSibling.classList.remove('hidden');">
-                    <span class="hidden">{{ user_initials }}</span>
-                </span>
+                <button type="button" class="ua-avatar-viewer-trigger"
+                        data-ua-avatar-viewer data-avatar-src="{{ user_avatar_url }}"
+                        data-avatar-alt="{% translate 'Photo de profil' %}"
+                        aria-label="{% translate 'Voir ma photo en plein écran' %}">
+                    <span class="ua-avatar">
+                        <img src="{{ user_avatar_url }}" alt="" class="h-full w-full object-cover"
+                             onerror="this.remove();this.nextElementSibling.classList.remove('hidden');">
+                        <span class="hidden">{{ user_initials }}</span>
+                    </span>
+                </button>
                 {% else %}
                 <span class="ua-avatar">{{ user_initials }}</span>
                 {% endif %}
@@ -135,17 +140,22 @@
                     {% icon "home" %}
                 </a>
                 <div class="ua-profile">
-                    <a href="{% url 'core:dashboard:profile' %}" class="flex items-center gap-3 min-w-0"
-                       title="{% translate 'Mon profil' %}">
-                        {% if user_avatar_url %}
+                    {% if user_avatar_url %}
+                    <button type="button" class="ua-avatar-viewer-trigger"
+                            data-ua-avatar-viewer data-avatar-src="{{ user_avatar_url }}"
+                            data-avatar-alt="{% translate 'Photo de profil' %}"
+                            aria-label="{% translate 'Voir ma photo en plein écran' %}">
                         <span class="ua-avatar ua-avatar-lg">
                             <img src="{{ user_avatar_url }}" alt="" class="h-full w-full object-cover"
                                  onerror="this.remove();this.nextElementSibling.classList.remove('hidden');">
                             <span class="hidden">{{ user_initials }}</span>
                         </span>
-                        {% else %}
-                        <span class="ua-avatar ua-avatar-lg">{{ user_initials }}</span>
-                        {% endif %}
+                    </button>
+                    {% else %}
+                    <span class="ua-avatar ua-avatar-lg">{{ user_initials }}</span>
+                    {% endif %}
+                    <a href="{% url 'core:dashboard:profile' %}" class="flex items-center gap-3 min-w-0"
+                       title="{% translate 'Mon profil' %}">
                         <span class="ua-profile-meta min-w-0">
                             <span class="ua-profile-name block">{{ user_display_name|default:request.user.email }}</span>
                             <span class="ua-profile-role block">{{ user_primary_role_label }}</span>
@@ -178,6 +188,15 @@
         </main>
     </div>
 </div>
+
+<dialog id="ua-avatar-dialog" class="ua-avatar-dialog"
+        aria-label="{% translate 'Photo de profil en plein écran' %}">
+    <button type="button" class="ua-avatar-dialog-close" data-ua-avatar-close
+            aria-label="{% translate 'Fermer la photo' %}">
+        {% icon "close" %}
+    </button>
+    <img id="ua-avatar-dialog-image" alt="">
+</dialog>
 
 {# Les messages s'empilent en bas à droite ; notifications.js ne fait que les animer. #}
 <div class="ua-toasts" id="ua-toasts" role="status" aria-live="polite">
@@ -212,6 +231,40 @@ function uaToggleSidebar(force) {
 document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') uaToggleSidebar(false);
 });
+
+(function () {
+    var dialog = document.getElementById('ua-avatar-dialog');
+    if (!dialog) return;
+    var image = document.getElementById('ua-avatar-dialog-image');
+    var closeButton = dialog.querySelector('[data-ua-avatar-close]');
+
+    function closeViewer() {
+        if (dialog.open && typeof dialog.close === 'function') dialog.close();
+        image.removeAttribute('src');
+    }
+
+    Array.prototype.forEach.call(
+        document.querySelectorAll('[data-ua-avatar-viewer]'),
+        function (trigger) {
+            trigger.addEventListener('click', function () {
+                var source = trigger.getAttribute('data-avatar-src');
+                if (!source) return;
+                image.src = source;
+                image.alt = trigger.getAttribute('data-avatar-alt') || '';
+                if (typeof dialog.showModal === 'function') dialog.showModal();
+                else dialog.setAttribute('open', '');
+            });
+        }
+    );
+
+    if (closeButton) closeButton.addEventListener('click', closeViewer);
+    dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) closeViewer();
+    });
+    dialog.addEventListener('close', function () {
+        image.removeAttribute('src');
+    });
+})();
 
 function uaBasculerTheme() {
     const sombre = document.documentElement.dataset.theme === 'dark';

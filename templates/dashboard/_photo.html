@@ -1,7 +1,16 @@
 {% load ui i18n %}
 {## La photo d'une personne : ce que tout le monde voit, et de quoi on la change. #}
 <div class="flex flex-col items-center text-center gap-4">
+    {% if personne.avatar %}
+    <button type="button" class="ua-avatar-viewer-trigger"
+            data-ua-avatar-viewer data-avatar-src="{{ personne.avatar.url }}"
+            data-avatar-alt="{{ personne.display_label }}"
+            aria-label="{% translate 'Voir la photo en plein écran' %}">
+        {% vignette personne css="ua-avatar ua-avatar-xl" %}
+    </button>
+    {% else %}
     {% vignette personne css="ua-avatar ua-avatar-xl" %}
+    {% endif %}
     {% if url %}
     <form method="post" action="{{ url }}" enctype="multipart/form-data" class="ua-form w-full">
         {% csrf_token %}
