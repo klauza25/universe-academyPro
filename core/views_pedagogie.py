@@ -331,7 +331,11 @@ def course_session_detail(request, session_id):
 
 @role_required(*GROUP_MANAGE_ROLES)
 def course_session_create(request):
-    form = CourseSessionForm()
+    initial = {}
+    course_id = (request.GET.get('course') or '').strip()
+    if course_id:
+        initial['course'] = course_id
+    form = CourseSessionForm(initial=initial)
     if request.method == 'POST':
         form = CourseSessionForm(request.POST)
         if form.is_valid():
@@ -384,6 +388,29 @@ def course_session_edit(request, session_id):
     return render(request, 'dashboard/pedagogie/course_session_form.html', {
         'form': form, 'session': session, 'creating': False,
     })
+
+
+@role_required(*GROUP_MANAGE_ROLES)
+@require_POST
+def course_session_archive(request, session_id):
+    """Retire un groupe du tableau de bord sans effacer son historique."""
+    session = get_object_or_404(
+        CourseSession.objects.select_related('course'), id=session_id
+    )
+    if session.status != CourseSession.Status.CANCELLED:
+        previous_status = session.status
+        session.status = CourseSession.Status.CANCELLED
+        session.save(update_fields=['status'])
+        log_audit(
+            request, 'COURSE_SESSION_ARCHIVE', 'CourseSession', str(session.id),
+            before={'status': previous_status},
+            after={'status': session.status, 'title': session.display_name},
+        )
+        messages.success(
+            request,
+            _("Groupe archivé. Les inscriptions et l’historique sont conservés."),
+        )
+    return redirect('core:dashboard:course-sessions')
 
 
 # ---------------------------------------------------------------------------
@@ -503,6 +530,7 @@ def group_attendance(request, session_id):
         'can_edit': can_edit,
         'attendance_choices': Attendance.Status.choices,
         'present_status': Attendance.Status.PRESENT,
+        'absent_status': Attendance.Status.ABSENT,
     })
 
 

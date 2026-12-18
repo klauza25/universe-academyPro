@@ -10,6 +10,8 @@
 {% blocktrans with c=courses|length s=sessions_count %}{{ c }} formation(s) au catalogue et {{ s }} groupe(s) de formation.{% endblocktrans %}
 {% endblock %}
 {% block hero_actions %}
+<a href="{% url 'core:dashboard:course-create' %}" class="ua-btn ua-btn-light">{% icon "book-open" %} {% translate "Ajouter une formation" %}</a>
+<a href="{% url 'core:dashboard:course-session-create' %}" class="ua-btn ua-btn-light">{% icon "presentation" %} {% translate "Nouveau groupe" %}</a>
 {% if can_take_attendance %}
 <a href="{% url 'core:dashboard:attendance-take' %}" class="ua-btn ua-btn-primary">{% icon "clipboard" %} {% translate "Pointer les présences" %}</a>
 {% endif %}
@@ -48,7 +50,7 @@
         </div>
         <div class="ua-table-wrap">
             <table class="ua-table">
-                <thead><tr><th>{% translate "Formation" %}</th><th>{% translate "Domaine" %}</th><th>{% translate "Durée" %}</th><th class="text-right">{% translate "Frais" %}</th></tr></thead>
+                <thead><tr><th>{% translate "Formation" %}</th><th>{% translate "Domaine" %}</th><th>{% translate "Durée" %}</th><th class="text-right">{% translate "Frais" %}</th><th class="text-right">{% translate "Actions" %}</th></tr></thead>
                 <tbody>
                     {% for course in courses %}
                     <tr>
@@ -56,9 +58,20 @@
                         <td><span class="ua-badge ua-badge-indigo">{{ course.domain }}</span></td>
                         <td class="ua-muted">{% blocktrans with d=course.duration_months %}{{ d }} mois{% endblocktrans %}</td>
                         <td class="text-right font-semibold" style="color:#1e2044;">{{ course.fee_amount|floatformat:0 }} {{ plateforme.devise }}</td>
+                        <td class="text-right">
+                            <div class="flex flex-wrap gap-2 justify-end">
+                                <a href="{% url 'core:dashboard:course-edit' course.id %}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Modifier" %}</a>
+                                <a href="{% url 'core:dashboard:course-session-create' %}?course={{ course.id }}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Nouveau groupe" %}</a>
+                                <form method="post" action="{% url 'core:dashboard:course-archive' course.id %}"
+                                      onsubmit="return confirm('{% translate "Archiver cette formation ? Les inscriptions et l’historique seront conservés." %}')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm text-rose-600">{% translate "Archiver" %}</button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="4" class="ua-empty">{% translate "Aucune formation au catalogue" %}</td></tr>
+                    <tr><td colspan="5" class="ua-empty">{% translate "Aucune formation au catalogue" %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -86,7 +99,15 @@
                     {% for teacher in session.formateurs.all %}{{ teacher.display_label }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "non affecté" %}{% endfor %}
                 </p>
             </div>
-            <span class="ua-badge ua-badge-green">{{ session.enrolled_count }}/{{ session.capacity }}</span>
+            <div class="flex flex-wrap items-center gap-2 justify-end">
+                <span class="ua-badge ua-badge-green">{{ session.enrolled_count }}/{{ session.capacity }}</span>
+                <a href="{% url 'core:dashboard:course-session-edit' session.id %}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Modifier" %}</a>
+                <form method="post" action="{% url 'core:dashboard:course-session-archive' session.id %}"
+                      onsubmit="return confirm('{% translate "Archiver ce groupe ? Les inscriptions et l’historique seront conservés." %}')">
+                    {% csrf_token %}
+                    <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm text-rose-600">{% translate "Archiver" %}</button>
+                </form>
+            </div>
         </div>
         {% empty %}
         <p class="ua-empty">{% translate "Aucune session active" %}</p>

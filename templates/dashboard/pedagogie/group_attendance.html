@@ -49,12 +49,12 @@
 </section>
 
 <section class="ua-card ua-card-pad">
-    <form method="post" id="ua-attendance-form" data-present="{{ present_status }}">
+    <form method="post" id="ua-attendance-form" data-present="{{ present_status }}" data-absent="{{ absent_status }}">
         {% csrf_token %}
         <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
         {% if can_edit %}
         <div class="ua-attendance-toolbar">
-            <p class="ua-muted text-xs ua-attendance-hint">{% translate "Marque tous les étudiants présents d'un seul clic." %}</p>
+            <p class="ua-muted text-xs ua-attendance-hint">{% translate "Marque tous les étudiants présents ou absents d'un seul clic." %}</p>
             <div class="ua-attendance-tools">
                 <span class="ua-badge ua-badge-green ua-attendance-count">
                     <span id="ua-attendance-count">{{ summary.presents }}</span>
@@ -62,10 +62,17 @@
                 </span>
                 <button type="button" class="ua-btn ua-btn-light ua-btn-sm" id="ua-attendance-all"
                         aria-pressed="false"
-                        data-label-check="{% translate 'Tout cocher' %}"
+                        data-label-check="{% translate 'Tout cocher présent' %}"
                         data-label-clear="{% translate 'Tout décocher' %}">
                     {% icon "check-circle" %}
-                    <span id="ua-attendance-all-label">{% translate "Tout cocher" %}</span>
+                    <span id="ua-attendance-all-label">{% translate "Tout cocher présent" %}</span>
+                </button>
+                <button type="button" class="ua-btn ua-btn-light ua-btn-sm" id="ua-attendance-all-absent"
+                        aria-pressed="false"
+                        data-label-check="{% translate 'Tout cocher absent' %}"
+                        data-label-clear="{% translate 'Tout décocher' %}">
+                    {% icon "close" %}
+                    <span id="ua-attendance-all-absent-label">{% translate "Tout cocher absent" %}</span>
                 </button>
             </div>
         </div>
@@ -220,30 +227,29 @@
 {% if can_edit %}
 <script>
 (function () {
+    var form = document.getElementById('ua-attendance-form');
     var button = document.getElementById('ua-attendance-all');
-    if (!button) return;
+    var absentButton = document.getElementById('ua-attendance-all-absent');
+    if (!form || !button) return;
     var label = document.getElementById('ua-attendance-all-label');
+    var absentLabel = document.getElementById('ua-attendance-all-absent-label');
     var counter = document.getElementById('ua-attendance-count');
     var selects = Array.prototype.slice.call(
         document.querySelectorAll('.ua-attendance-status')
     );
-    var presentValue = document.getElementById('ua-attendance-form').dataset.present;
+    var presentValue = form.dataset.present;
+    var absentValue = form.dataset.absent;
     var active = selects.filter(function (select) {
         return !select.disabled;
     });
 
-    function allPresent() {
+    function allWith(value) {
         return active.length > 0 && active.every(function (select) {
-            return select.value === presentValue;
+            return select.value === value;
         });
     }
 
-    function refresh() {
-        var marked = active.filter(function (select) {
-            return select.value === presentValue;
-        }).length;
-        if (counter) counter.textContent = marked;
-        var every = allPresent();
+    function refreshButton(button, label, every) {
         button.setAttribute('aria-pressed', every ? 'true' : 'false');
         if (label) {
             label.textContent = every
@@ -252,13 +258,33 @@
         }
     }
 
-    button.addEventListener('click', function () {
-        var next = allPresent() ? '' : presentValue;
+    function refresh() {
+        var marked = active.filter(function (select) {
+            return select.value === presentValue;
+        }).length;
+        if (counter) counter.textContent = marked;
+        refreshButton(button, label, allWith(presentValue));
+        if (absentButton) {
+            refreshButton(absentButton, absentLabel, allWith(absentValue));
+        }
+    }
+
+    function toggleAll(value) {
+        var next = allWith(value) ? '' : value;
         active.forEach(function (select) {
             select.value = next;
         });
         refresh();
+    }
+
+    button.addEventListener('click', function () {
+        toggleAll(presentValue);
     });
+    if (absentButton) {
+        absentButton.addEventListener('click', function () {
+            toggleAll(absentValue);
+        });
+    }
 
     active.forEach(function (select) {
         select.addEventListener('change', refresh);

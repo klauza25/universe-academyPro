@@ -395,6 +395,13 @@ class AttendanceTests(PedagogyTestBase):
         self.assertContains(response, 'Tout cocher')
         self.assertContains(response, 'Tout décocher')
 
+    def test_attendance_sheet_proposes_bulk_absent(self):
+        response = self.trainer_client.get(self.attendance_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="ua-attendance-all-absent"')
+        self.assertContains(response, 'Tout cocher absent')
+        self.assertContains(response, 'data-absent="ABSENT"')
+
     def make_extra_group(self, name, trainer=None):
         session = CourseSession.objects.create(
             course=self.course,
@@ -1086,6 +1093,62 @@ class CourseSessionGroupTests(PedagogyTestBase):
         self.assertEqual(self.session.capacity, 42)
         self.assertEqual(self.session.status, CourseSession.Status.ACTIVE)
         self.assert_audited('COURSE_SESSION_EDIT', self.session.pk)
+
+    def test_resp_peda_dashboard_exposes_course_and_group_actions(self):
+        response = self.manager_client.get(
+            reverse('core:dashboard:resp-peda-dashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response, reverse('core:dashboard:course-create'))
+        self.assertContains(
+            response,
+            reverse('core:dashboard:course-edit', args=[self.course.pk]),
+        )
+        self.assertContains(
+            response,
+            f'{reverse("core:dashboard:course-session-create")}?course={self.course.pk}',
+        )
+        self.assertContains(
+            response,
+            reverse('core:dashboard:course-session-edit', args=[self.session.pk]),
+        )
+        self.assertContains(
+            response,
+            reverse('core:dashboard:course-session-archive', args=[self.session.pk]),
+        )
+
+    def test_group_create_preselects_the_formation(self):
+        response = self.manager_client.get(
+            reverse('core:dashboard:course-session-create'),
+            {'course': self.course.pk},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            str(response.context['form']['course'].value()),
+            str(self.course.pk),
+        )
+
+    def test_resp_peda_can_archive_group_without_deleting_history(self):
+        url = reverse(
+            'core:dashboard:course-session-archive', args=[self.session.pk])
+        response = self.manager_client.post(url)
+        self.assertRedirects(
+            response,
+            reverse('core:dashboard:course-sessions'),
+            fetch_redirect_response=False,
+        )
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.status, CourseSession.Status.CANCELLED)
+        self.assertTrue(Enrollment.objects.filter(pk=self.enrollment.pk).exists())
+        self.assert_audited('COURSE_SESSION_ARCHIVE', self.session.pk)
+
+    def test_group_archive_is_post_only_and_reserved_to_managers(self):
+        url = reverse(
+            'core:dashboard:course-session-archive', args=[self.session.pk])
+        self.assertEqual(self.manager_client.get(url).status_code, 405)
+        self.assertEqual(self.trainer_client.post(url).status_code, 403)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.status, CourseSession.Status.ACTIVE)
 
     def test_group_without_trainer_is_refused(self):
         """Un groupe qui va enseigner sans formateur ne se crée pas."""
