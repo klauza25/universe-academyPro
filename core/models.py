@@ -439,6 +439,12 @@ class PasswordResetRequest(models.Model):
         return f"{self.user} — {self.get_status_display()}"  # i18n-exempt: données et libellé déjà traduit
 
     @property
+    def reference(self):
+        """Référence courte à communiquer à l'administration."""
+        annee = self.requested_at.year if self.requested_at else timezone.localdate().year
+        return f"PRD-{annee}-{str(self.id)[:8].upper()}"
+
+    @property
     def est_active(self):
         """Autorisation encore utilisable pour changer le mot de passe."""
         return (

@@ -5865,13 +5865,6 @@ msgid "À vérifier"
 msgstr "To verify"
 
 msgid ""
-"%(nom)s (%(email)s, code %(code)s) demande la réinitialisation de son mot de"
-" passe. Vérifiez son identité avant d'autoriser le changement."
-msgstr ""
-"%(nom)s (%(email)s, code %(code)s) is requesting a password reset. Verify "
-"their identity before authorizing the change."
-
-msgid ""
 "Facultatif. Ces informations ne servent qu'à vérifier votre identité avant "
 "d'autoriser le changement."
 msgstr ""
@@ -6343,3 +6336,24 @@ msgstr ""
 
 msgid "Voir ma photo en plein écran"
 msgstr ""
+
+msgid ""
+"%(nom)s (%(email)s, code %(code)s, demande %(ref)s) demande la "
+"réinitialisation de son mot de passe. Vérifiez son identité avant "
+"d'autoriser le changement."
+msgstr ""
+
+msgid ""
+"Conservez cette référence : elle permet à l'administration de retrouver "
+"votre demande et de vous remettre le lien après vérification de votre "
+"identité."
+msgstr ""
+
+msgid "Copier le lien"
+msgstr "Copy the link"
+
+msgid "Lien copié"
+msgstr "Link copied"
+
+msgid "Votre référence de demande"
+msgstr "Your request reference"

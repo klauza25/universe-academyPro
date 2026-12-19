@@ -100,11 +100,12 @@ def _notifier_administrateurs(demande):
     lien = reverse(
         'core:dashboard:password-reset-detail', args=[demande.id])
     message = _(
-        "%(nom)s (%(email)s, code %(code)s) demande la réinitialisation de son mot de passe. Vérifiez son identité avant d'autoriser le changement."
+        "%(nom)s (%(email)s, code %(code)s, demande %(ref)s) demande la réinitialisation de son mot de passe. Vérifiez son identité avant d'autoriser le changement."
     ) % {
         'nom': demande.user.display_label,
         'email': demande.email,
         'code': demande.user.internal_code or '—',
+        'ref': demande.reference,
     }
     for administrateur in destinataires:
         Notification.objects.create(
@@ -151,6 +152,10 @@ class MotDePasseOublieView(auth_views.PasswordResetView):
             demande.save()
             if creee:
                 _notifier_administrateurs(demande)
+            # La référence est affichée à l'utilisateur dans tous les modes :
+            # il peut la communiquer à l'administration pour retrouver sa
+            # demande, sans révéler l'existence du compte à un tiers.
+            self.request.session['demande_reinitialisation_ref'] = str(demande.pk)
             if settings.DEBUG:
                 # Le lien de test pointe vers l'écran d'administration : il ne
                 # contourne jamais l'autorisation.
@@ -172,6 +177,13 @@ class MotDePasseOublieEnvoyeView(auth_views.PasswordResetDoneView):
                 pk=demande_id).first()
             if demande_id else None
         )
+        ref_id = self.request.session.pop(
+            'demande_reinitialisation_ref', None)
+        demande = (
+            PasswordResetRequest.objects.filter(pk=ref_id).first()
+            if ref_id else None
+        )
+        contexte['reference_demande'] = demande.reference if demande else ''
         contexte['mode_developpement'] = settings.DEBUG
         return contexte
 
