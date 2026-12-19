@@ -975,11 +975,26 @@ html[data-theme="dark"] .ua-login-title {
 }
 
 .ua-avatar {
-    overflow: hidden;
+    box-sizing: border-box;
+    aspect-ratio: 1 / 1;
+    border: 3px solid var(--ua-surface);
+    border-radius: 50% !important;
+    overflow: hidden !important;
+}
+
+.ua-avatar,
+.ua-avatar img {
+    border-radius: 50% !important;
+    object-fit: cover !important;
 }
 
 .ua-avatar img {
-    border-radius: 50%;
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    border: 0;
 }
 
 .ua-avatar-viewer-trigger {

@@ -1,9 +1,13 @@
 import unicodedata
+from io import BytesIO
+from pathlib import Path
 from uuid import uuid4
 
 from django import forms
 from django.contrib.auth.password_validation import validate_password
+from django.core.files.base import ContentFile
 from django.core.validators import FileExtensionValidator
+from PIL import Image, ImageOps, UnidentifiedImageError
 from django.db.models import Max, Q, Sum
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -394,14 +398,49 @@ class ProfileForm(PlaceholderMixin, forms.ModelForm):
 class AvatarForm(PlaceholderMixin, forms.Form):
     avatar = forms.ImageField(
         label=_("Photo de profil"),
-        widget=forms.ClearableFileInput(attrs={'class': FILE_CLASS, 'accept': 'image/*'}),
+        help_text=_(
+            "Photo d’une personne au format JPG, PNG ou WebP, 2 Mo max. "
+            "Elle sera recadrée en carré de 512 × 512 px."
+        ),
+        widget=forms.ClearableFileInput(attrs={
+            'class': FILE_CLASS,
+            'accept': 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
+        }),
     )
 
     def clean_avatar(self):
         image = self.cleaned_data['avatar']
         if image.size > 2 * 1024 * 1024:
             raise forms.ValidationError(_("L'image ne doit pas dépasser 2 Mo."))
-        return image
+        if Path(image.name).suffix.lower() not in {
+            '.jpg', '.jpeg', '.png', '.webp',
+        }:
+            raise forms.ValidationError(
+                _("Formats acceptés : JPG, PNG ou WebP.")
+            )
+
+        try:
+            image.seek(0)
+            with Image.open(image) as source:
+                source = ImageOps.exif_transpose(source)
+                source = ImageOps.fit(
+                    source,
+                    (512, 512),
+                    method=Image.Resampling.LANCZOS,
+                    centering=(0.5, 0.5),
+                )
+                if source.mode not in ('RGB', 'RGBA'):
+                    source = source.convert('RGB')
+                output = BytesIO()
+                source.save(output, format='WEBP', quality=85)
+        except (UnidentifiedImageError, OSError, ValueError):
+            raise forms.ValidationError(_("Le fichier n'est pas une image valide."))
+
+        normalized = ContentFile(
+            output.getvalue(), name=f'{Path(image.name).stem}.webp'
+        )
+        normalized.content_type = 'image/webp'
+        return normalized
 
 
 class AccessRequestCompletionForm(PlaceholderMixin, forms.ModelForm):

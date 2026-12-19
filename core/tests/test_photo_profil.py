@@ -12,6 +12,7 @@ from django.template import Context, Template
 from django.urls import reverse
 from PIL import Image
 
+from core.forms import AvatarForm
 from core.models import AccountStatus, User
 
 from .base import BusinessTestBase
@@ -196,3 +197,35 @@ class AvatarViewerTests(BusinessTestBase):
         response = self.client.get(reverse('core:dashboard:profile'))
         self.assertContains(response, 'aria-label="Voir la photo en plein écran"')
         self.assertContains(response, self.direction.avatar.url)
+
+
+class AvatarNormalizationTests(BusinessTestBase):
+    """Toute nouvelle photo est recadrée dans le même cadre carré."""
+
+    def test_photo_rectangulaire_est_normalisee_en_carre_webp(self):
+        buffer = BytesIO()
+        Image.new('RGB', (800, 400), (30, 60, 90)).save(
+            buffer, format='PNG'
+        )
+        upload = SimpleUploadedFile(
+            'portrait.png', buffer.getvalue(), content_type='image/png'
+        )
+        form = AvatarForm(files={'avatar': upload})
+        self.assertTrue(form.is_valid(), form.errors)
+        normalized = form.cleaned_data['avatar']
+        self.assertTrue(normalized.name.endswith('.webp'))
+        with Image.open(normalized) as image:
+            self.assertEqual(image.size, (512, 512))
+            self.assertEqual(image.format, 'WEBP')
+
+    def test_format_non_accepte_est_refuse(self):
+        buffer = BytesIO()
+        Image.new('RGB', (20, 20), (30, 60, 90)).save(
+            buffer, format='GIF'
+        )
+        upload = SimpleUploadedFile(
+            'portrait.gif', buffer.getvalue(), content_type='image/gif'
+        )
+        form = AvatarForm(files={'avatar': upload})
+        self.assertFalse(form.is_valid())
+        self.assertIn('avatar', form.errors)
