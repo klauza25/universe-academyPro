@@ -73,7 +73,9 @@ def program_list(request):
     sessions = _my_sessions(request.user).select_related('course').distinct()
     courses = Course.objects.filter(
         id__in=sessions.values_list('course_id', flat=True)
-    ).prefetch_related('modules__lessons')  # i18n-exempt: lookup ORM, jamais affiché
+    ).annotate(nb_groupes=Count('sessions')).prefetch_related(
+        'modules__lessons'  # i18n-exempt: lookup ORM, jamais affiché
+    )
     can_manage_courses = (
         not request.user.is_elevated
         and request.user.has_any_role('RESP_PEDA', 'DIRECTION')
@@ -82,7 +84,9 @@ def program_list(request):
         can_manage_courses and request.GET.get('archives') == '1'
     )
     if _is_manager(request.user):
-        courses = Course.objects.filter(active=not show_archived).prefetch_related(
+        courses = Course.objects.filter(active=not show_archived).annotate(
+            nb_groupes=Count('sessions')
+        ).prefetch_related(
             'modules__lessons'  # i18n-exempt: lookup ORM, jamais affiché
         )
     return render(request, 'dashboard/pedagogie/programs.html', {
@@ -175,6 +179,38 @@ def course_restore(request, course_id):
         messages.success(request, _("Formation réactivée."))
     return redirect(
         f'{reverse("core:dashboard:programs")}#formation-{course.id}')
+
+
+@business_write_required('RESP_PEDA', 'DIRECTION')
+@require_POST
+def course_delete(request, course_id):
+    """Supprime définitivement une formation vierge de tout groupe.
+
+    Une formation qui a déjà des groupes ne peut pas être effacée : les
+    inscriptions et les paiements qui y sont rattachés doivent rester. Elle
+    reste retirable du catalogue via « archiver ».
+    """
+    course = get_object_or_404(Course, id=course_id)
+    if course.sessions.exists():
+        messages.error(
+            request,
+            _("Cette formation a des groupes : elle ne peut pas être supprimée. Utilisez « Retirer du catalogue ».")
+        )
+        return redirect(
+            f'{reverse("core:dashboard:programs")}#formation-{course.id}')
+    before = {
+        'title': course.title,
+        'domain': course.domain,
+        'active': course.active,
+    }
+    course.delete()
+    log_audit(
+        request, 'COURSE_DELETE', 'Course', str(course.id),
+        before=before,
+        after={'deleted': True},
+    )
+    messages.success(request, _("Formation supprimée définitivement."))
+    return redirect(reverse('core:dashboard:programs'))
 
 
 @business_write_required('FORMATEUR', 'RESP_PEDA', 'DIRECTION')

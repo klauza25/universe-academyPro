@@ -52,6 +52,13 @@
                     <button type="submit" class="ua-btn ua-btn-primary ua-btn-sm">{% translate "Réactiver" %}</button>
                     {% endif %}
                 </form>
+                {% if course.nb_groupes == 0 %}
+                <form method="post" action="{% url 'core:dashboard:course-delete' course.id %}"
+                      onsubmit="return confirm('{% translate "Supprimer définitivement cette formation sans groupe ? Cette action est irréversible." %}')">
+                    {% csrf_token %}
+                    <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm text-rose-600">{% translate "Supprimer définitivement" %}</button>
+                </form>
+                {% endif %}
             </div>
             {% endif %}
             {% if can_manage %}

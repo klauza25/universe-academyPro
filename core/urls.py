@@ -152,6 +152,8 @@ dashboard_urlpatterns = [
          views_pedagogie.course_archive, name='course-archive'),
     path('pedagogie/formations/<uuid:course_id>/reactiver/',
          views_pedagogie.course_restore, name='course-restore'),
+    path('pedagogie/formations/<uuid:course_id>/supprimer/',
+         views_pedagogie.course_delete, name='course-delete'),
     path('pedagogie/modules/nouveau/', views_pedagogie.module_create, name='module-create'),
     path('pedagogie/modules/<uuid:module_id>/modifier/', views_pedagogie.module_edit, name='module-edit'),
     path('pedagogie/lecons/nouvelle/', views_pedagogie.lesson_create, name='lesson-create'),

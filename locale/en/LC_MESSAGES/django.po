@@ -5937,12 +5937,6 @@ msgstr "Choose a class group: today's sheet opens directly."
 msgid "Pointer"
 msgstr "Take attendance"
 
-msgid "Marque tous les étudiants présents d'un seul clic."
-msgstr "Mark every student present in one click."
-
-msgid "Tout cocher"
-msgstr "Check all"
-
 msgid "Tout décocher"
 msgstr "Uncheck all"
 
@@ -6287,3 +6281,65 @@ msgstr ""
 
 msgid "Canal de l'équipe"
 msgstr "Team channel"
+
+msgid "Archiver"
+msgstr ""
+
+msgid ""
+"Archiver ce groupe ? Les inscriptions et l’historique seront conservés."
+msgstr ""
+
+msgid ""
+"Archiver cette formation ? Les inscriptions et l’historique seront "
+"conservés."
+msgstr ""
+
+msgid ""
+"Cette formation a des groupes : elle ne peut pas être supprimée. Utilisez « "
+"Retirer du catalogue »."
+msgstr ""
+"This formation has groups: it cannot be deleted. Use \"Remove from "
+"catalog\"."
+
+msgid "Fermer la photo"
+msgstr ""
+
+msgid "Formation supprimée définitivement."
+msgstr "Formation permanently deleted."
+
+msgid "Formats acceptés : JPG, PNG ou WebP."
+msgstr ""
+
+msgid "Groupe archivé. Les inscriptions et l’historique sont conservés."
+msgstr ""
+
+msgid "Le fichier n'est pas une image valide."
+msgstr ""
+
+msgid "Marque tous les étudiants présents ou absents d'un seul clic."
+msgstr ""
+
+msgid "Photo de profil en plein écran"
+msgstr ""
+
+msgid "Photo d’une personne au format JPG, PNG ou WebP, 2 Mo max. "
+msgstr ""
+
+msgid ""
+"Supprimer définitivement cette formation sans groupe ? Cette action est "
+"irréversible."
+msgstr ""
+"Permanently delete this formation with no groups? This action cannot be "
+"undone."
+
+msgid "Tout cocher absent"
+msgstr ""
+
+msgid "Tout cocher présent"
+msgstr ""
+
+msgid "Voir la photo en plein écran"
+msgstr ""
+
+msgid "Voir ma photo en plein écran"
+msgstr ""
