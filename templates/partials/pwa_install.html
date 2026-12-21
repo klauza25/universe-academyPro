@@ -1,7 +1,9 @@
-{% load i18n static %}
+{% load i18n static ui %}
+{# Rappel discret d'installation : une petite flèche en bas à droite, tant que #}
+{# l'application n'est pas installée. Un clic ouvre la carte d'installation. #}
 <aside id="pwa-install"
        data-sw-url="{% url 'core:service-worker' %}"
-       class="fixed inset-x-3 bottom-3 z-30 mx-auto max-w-sm rounded-xl border border-slate-300 bg-white p-4 text-slate-900 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4"
+       class="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl sm:bottom-[76px] sm:left-auto sm:right-4 sm:mx-0"
        role="region" aria-label="{% translate 'Installer l’application' %}" hidden>
     <div class="flex items-start gap-3">
         <img src="{% static 'img/pwa/icon-192.png' %}" alt=""
@@ -23,10 +25,17 @@
                     {% translate "Installer" %}
                 </button>
                 <button type="button" data-pwa-dismiss
-                        class="rounded-lg border border-slate-400 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+                        class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
                     {% translate "Plus tard" %}
                 </button>
             </div>
         </div>
     </div>
 </aside>
+
+<button type="button" id="pwa-floating"
+        class="fixed bottom-3 right-3 z-30 grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white/85 text-slate-500 opacity-70 shadow-lg backdrop-blur transition hover:scale-105 hover:text-slate-900 hover:opacity-100 sm:bottom-4 sm:right-4"
+        title="{% translate 'Installer l’application' %}"
+        aria-label="{% translate 'Installer l’application' %}" hidden>
+    {% icon "download" css="h-5 w-5" %}
+</button>

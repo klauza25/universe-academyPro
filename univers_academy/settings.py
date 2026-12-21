@@ -34,9 +34,6 @@ ALLOWED_HOSTS = [
 GA4_MEASUREMENT_ID = os.getenv('GA4_MEASUREMENT_ID', '').strip()
 
 INSTALLED_APPS = [
-    'unfold',
-    'unfold.contrib.filters',
-    'unfold.contrib.forms',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -46,35 +43,6 @@ INSTALLED_APPS = [
     'django_cleanup.apps.CleanupConfig',
     'core',
 ]
-
-# Administration django-unfold : même identité visuelle que le site public
-# (bleu #5b5bf6, coins arrondis, typographie), y compris dans les tableaux.
-UNFOLD = {
-    'SITE_TITLE': 'Univers Academy',
-    'SITE_HEADER': 'Univers Academy — administration',
-    'SITE_SUBHEADER': 'Centre de formation — Brazzaville',
-    'SITE_URL': '/',
-    'SHOW_HISTORY': True,
-    'SHOW_VIEW_ON_SITE': True,
-    'BORDER_RADIUS': '12px',
-    'SITE_ICON': 'img/logo-univers.jpg',
-    'STYLES': ['css/admin-univers.css'],
-    'COLORS': {
-        'primary': {
-            '50': '#eeeeff',
-            '100': '#dedcfe',
-            '200': '#c2bffe',
-            '300': '#a29dfd',
-            '400': '#847cfb',
-            '500': '#6b62f8',
-            '600': '#5b5bf6',
-            '700': '#4a49d8',
-            '800': '#3d3cb4',
-            '900': '#343390',
-            '950': '#1f1e5c',
-        },
-    },
-}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

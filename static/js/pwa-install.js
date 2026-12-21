@@ -1,13 +1,12 @@
 (function () {
     'use strict';
 
-    var card = document.getElementById('pwa-install');
-    if (!card) return;
+    var carte = document.getElementById('pwa-install');
+    var bouton = document.getElementById('pwa-floating');
+    if (!carte || !bouton) return;
 
-    var DEFI = 'ua-pwa-install-v1';
     var INSTALLEE = 'ua-pwa-installed-v1';
     var DELAI = 1200;
-    var RAPPEL = 30 * 24 * 60 * 60 * 1000;
 
     var invitation = null;
     var minuterie = null;
@@ -26,85 +25,91 @@
             || lire(INSTALLEE) === '1';
     }
 
-    function dejaReportee() {
-        var date = parseInt(lire(DEFI) || '0', 10);
-        return !!date && (Date.now() - date) < RAPPEL;
-    }
-
-    function masquer() {
-        window.clearTimeout(minuterie);
-        card.hidden = true;
-    }
-
-    function reporter() {
-        masquer();
-        ecrire(DEFI, String(Date.now()));
-    }
-
     function marquerInstallee() {
-        masquer();
+        window.clearTimeout(minuterie);
+        carte.hidden = true;
+        bouton.hidden = true;
         ecrire(INSTALLEE, '1');
     }
 
-    function ajusterPosition() {
-        // Le bandeau de cookies occupe le bas de l'écran : la suggestion se
-        // place juste au-dessus au lieu de le recouvrir.
-        var bandeau = document.getElementById('cookie-consent');
-        if (bandeau && !bandeau.hidden && bandeau.offsetHeight > 0) {
-            card.style.bottom = (bandeau.offsetHeight + 16) + 'px';
-        } else {
-            card.style.bottom = '';
-        }
+    // Chrome/Edge savent dire si l'application est déjà installée sur cet
+    // appareil : dans ce cas le rappel n'a aucune raison de rester.
+    function verifierAppareils() {
+        var methode = window.navigator.getInstalledRelatedApps;
+        if (typeof methode !== 'function') return;
+        try {
+            Promise.resolve(methode.call(window.navigator)).then(function (liste) {
+                if (liste && liste.length) marquerInstallee();
+            }).catch(function () {});
+        } catch (erreur) {}
     }
 
-    function afficher() {
-        if (dejaInstallee() || dejaReportee()) return;
+    function ajusterPosition() {
+        var bandeau = document.getElementById('cookie-consent');
+        var decalage = (bandeau && !bandeau.hidden && bandeau.offsetHeight > 0)
+            ? bandeau.offsetHeight + 16 : 0;
+        bouton.style.bottom = (decalage + 12) + 'px';
+        carte.style.bottom = (decalage + 76) + 'px';
+    }
+
+    function afficherRappel() {
+        if (dejaInstallee()) return;
         ajusterPosition();
-        card.hidden = false;
+        bouton.hidden = false;
+    }
+
+    function ouvrirCarte() {
+        if (dejaInstallee()) return;
+        ajusterPosition();
+        carte.hidden = false;
+        bouton.hidden = true;
+    }
+
+    function fermerCarte() {
+        carte.hidden = true;
+        afficherRappel();
     }
 
     function planifier() {
         window.clearTimeout(minuterie);
-        minuterie = window.setTimeout(afficher, DELAI);
+        minuterie = window.setTimeout(afficherRappel, DELAI);
     }
 
     function aideManuelle() {
-        var bouton = card.querySelector('[data-pwa-install]');
-        var aide = card.querySelector('[data-pwa-manual]');
-        if (bouton) bouton.hidden = true;
+        var action = carte.querySelector('[data-pwa-install]');
+        var aide = carte.querySelector('[data-pwa-manual]');
+        if (action) action.hidden = true;
         if (aide) aide.hidden = false;
     }
 
     function installer() {
-        // Sans invitation native, on explique où se trouve l'installation :
-        // la carte reste utile sur les navigateurs qui ne l'émettent pas.
         if (!invitation) {
             aideManuelle();
             return;
         }
-        var bouton = card.querySelector('[data-pwa-install]');
-        if (bouton) bouton.disabled = true;
+        var action = carte.querySelector('[data-pwa-install]');
+        if (action) action.disabled = true;
         invitation.prompt();
         invitation.userChoice.then(function (choix) {
             invitation = null;
             if (choix && choix.outcome === 'accepted') {
                 marquerInstallee();
             } else {
-                reporter();
+                fermerCarte();
             }
         }).catch(function () {
             invitation = null;
-            reporter();
+            fermerCarte();
         });
     }
 
     function consignesIos() {
-        var texte = card.querySelector('[data-pwa-text]');
-        var consignes = card.querySelector('[data-pwa-ios]');
-        var bouton = card.querySelector('[data-pwa-install]');
+        var texte = carte.querySelector('[data-pwa-text]');
+        var consignes = carte.querySelector('[data-pwa-ios]');
+        var action = carte.querySelector('[data-pwa-install]');
         if (texte) texte.hidden = true;
         if (consignes) consignes.hidden = false;
-        if (bouton) bouton.hidden = true;
+        if (action) action.hidden = true;
     }
 
     function estIosSafari() {
@@ -115,21 +120,18 @@
         return ios && !/(CriOS|FxiOS|EdgiOS|OPiOS)/.test(agent);
     }
 
-    // Le service worker ne sert qu'à rendre la page installable : sans lui,
-    // Chrome n'émet jamais beforeinstallprompt. Il est enregistré dès que le
-    // document est analysé, sans attendre `load`, pour que le navigateur
-    // dispose d'un worker actif avant sa première évaluation.
     if ('serviceWorker' in window.navigator
             && (window.location.protocol === 'https:'
                 || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname))) {
         window.navigator.serviceWorker
-            .register(card.getAttribute('data-sw-url') || '/sw.js', { scope: '/' })
-            .catch(function () { /* la suggestion reste simplement informative */ });
+            .register(carte.getAttribute('data-sw-url') || '/sw.js', { scope: '/' })
+            .catch(function () { /* le rappel reste simplement informatif */ });
     }
 
     if (dejaInstallee()) return;
 
     if (estIosSafari()) consignesIos();
+    verifierAppareils();
 
     if (window.MutationObserver) {
         var bandeau = document.getElementById('cookie-consent');
@@ -140,9 +142,11 @@
     }
     window.addEventListener('resize', ajusterPosition);
 
-    card.addEventListener('click', function (evenement) {
+    bouton.addEventListener('click', ouvrirCarte);
+
+    carte.addEventListener('click', function (evenement) {
         if (evenement.target.closest('[data-pwa-dismiss]')) {
-            reporter();
+            fermerCarte();
             return;
         }
         if (evenement.target.closest('[data-pwa-install]')) {
@@ -153,19 +157,19 @@
     window.addEventListener('beforeinstallprompt', function (evenement) {
         evenement.preventDefault();
         invitation = evenement;
-        var bouton = card.querySelector('[data-pwa-install]');
-        var aide = card.querySelector('[data-pwa-manual]');
-        if (bouton) {
-            bouton.hidden = false;
-            bouton.disabled = false;
+        var action = carte.querySelector('[data-pwa-install]');
+        var aide = carte.querySelector('[data-pwa-manual]');
+        if (action) {
+            action.hidden = false;
+            action.disabled = false;
         }
         if (aide) aide.hidden = true;
-        planifier();
+        afficherRappel();
     });
 
     window.addEventListener('appinstalled', marquerInstallee);
 
-    // La suggestion est permanente : elle apparaît même quand le navigateur
-    // n'a pas encore émis beforeinstallprompt.
+    // Le rappel reste présent jusqu'à l'installation : « Plus tard » ne fait
+    // que refermer la carte, le petit bouton revient immédiatement.
     planifier();
 })();

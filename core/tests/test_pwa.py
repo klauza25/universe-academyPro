@@ -97,5 +97,9 @@ class ScriptInstallationTests(SimpleTestCase):
         self.assertIn('beforeinstallprompt', source)
         self.assertIn('appinstalled', source)
         self.assertIn('serviceWorker', source)
-        self.assertIn("ua-pwa-install-v1", source)
+        # Le rappel reste jusqu'à l'installation : plus de report temporaire.
+        self.assertIn('ua-pwa-installed-v1', source)
+        self.assertNotIn('ua-pwa-install-v1', source)
+        self.assertIn('getInstalledRelatedApps', source)
+        self.assertIn('pwa-floating', source)
         self.assertIn('aideManuelle', source)

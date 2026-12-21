@@ -19,9 +19,7 @@
         <small>{% translate "Centre de formation — Brazzaville" %}</small>
     </span>
 </div>
-{% if user.is_anonymous %}
-  {% include "admin/color_theme_toggle.html" %}
-{% endif %}
+{% include "admin/color_theme_toggle.html" %}
 {% endblock %}
 
 {% block nav-global %}
