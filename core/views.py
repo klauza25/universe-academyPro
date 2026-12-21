@@ -26,6 +26,7 @@ from .models import (
     AccessEvent, Notification, AuditLog,
     ROLE_DASHBOARD_ROUTES, PRIVILEGED_ROLES, RoleKey, ELEVATED_ROLES,
     REQUESTABLE_ROLES, REQUESTABLE_ROLE_CHOICES, ROLES_DISSOUS,
+    STAFF_CHAT_ROLES,
     Permission, RolePermission, PERMISSION_LABELS,
     Visit, Prospect, ProspectFollowUp, Contact,
     Module, Lesson, Resource, StudentDocument, Conversation,
@@ -495,6 +496,7 @@ def user_list(request):
     course_filter = request.GET.get('course', '')
     sort_filter = request.GET.get('sort', 'recent')
     est_etudiant = role_filter == RoleKey.ETUDIANT.value
+    est_staff = role_filter == 'STAFF'
 
     tri_choices = [
         ('recent', _("Plus récents")),
@@ -540,7 +542,9 @@ def user_list(request):
         )
     if status_filter:
         users = users.filter(account_status=status_filter)
-    if role_filter:
+    if est_staff:
+        users = users.filter(roles__key__in=STAFF_CHAT_ROLES)
+    elif role_filter:
         users = users.filter(roles__key=role_filter)
     if est_etudiant and course_filter:
         users = users.filter(
@@ -570,8 +574,10 @@ def user_list(request):
         'courses': Course.objects.filter(active=True).order_by('title'),
         'show_formation': est_etudiant,
         'status_choices': AccountStatus.choices,
-        'role_choices': [(valeur, label) for valeur, label in RoleKey.choices
-                         if valeur not in ROLES_DISSOUS],
+        'role_choices': [('STAFF', _("Staff"))] + [
+            (valeur, label) for valeur, label in RoleKey.choices
+            if valeur not in ROLES_DISSOUS
+        ],
     })
 
 
