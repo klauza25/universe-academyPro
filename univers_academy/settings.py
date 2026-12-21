@@ -58,7 +58,7 @@ UNFOLD = {
     'SHOW_VIEW_ON_SITE': True,
     'BORDER_RADIUS': '12px',
     'SITE_ICON': 'img/logo-univers.jpg',
-    'STYLES': ['css/admin-unfold-univers.css'],
+    'STYLES': ['css/admin-univers.css'],
     'COLORS': {
         'primary': {
             '50': '#eeeeff',

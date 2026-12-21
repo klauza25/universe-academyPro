@@ -404,3 +404,168 @@ body.login #content-main {
         display: none;
     }
 }
+/* Administration django-unfold — habillage Univers Academy.
+   Reprend la palette et la typographie du site public, avec une attention
+   particulière aux tableaux de l'admin (listes de modèles). */
+
+:root {
+    --ua-brand: #5b5bf6;
+    --ua-brand-dark: #4646d6;
+    --ua-ink: #1e2044;
+    --ua-muted: #8b8fb3;
+    --ua-line: #eef0fb;
+    --ua-surface-2: #f8f8fe;
+    --ua-surface-hover: #fbfbff;
+}
+
+body,
+#page {
+    font-family: 'Plus Jakarta Sans', Inter, ui-sans-serif, system-ui, -apple-system,
+        'Segoe UI', sans-serif;
+    color: var(--ua-ink);
+}
+
+/* ---- Tableaux des listes -------------------------------------------------- */
+#result_list,
+table.result-list {
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+#result_list thead th,
+table.result-list thead th {
+    background: var(--ua-surface-2) !important;
+    color: var(--ua-muted) !important;
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 11px 14px !important;
+    border-color: var(--ua-line) !important;
+}
+
+#result_list thead th a,
+table.result-list thead th a {
+    color: inherit !important;
+}
+
+#result_list tbody td,
+table.result-list tbody td {
+    color: #4a4d76;
+    border-color: var(--ua-line) !important;
+    padding: 12px 14px !important;
+    font-size: 0.84rem;
+}
+
+#result_list tbody tr.data-row:hover td,
+table.result-list tbody tr:hover td {
+    background: var(--ua-surface-hover);
+}
+
+/* Lignes alternées : même contraste que les tableaux du tableau de bord. */
+#result_list tbody:nth-of-type(even) {
+    background: transparent;
+}
+
+#result_list tbody td a,
+#result_list tbody td a:link {
+    color: var(--ua-brand);
+    font-weight: 600;
+}
+
+#result_list .field-cell,
+#result_list .field-id {
+    color: var(--ua-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- Boutons et formulaires ---------------------------------------------- */
+.button,
+input[type='submit'],
+.submit-row input,
+.submit-row a,
+a.button {
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    padding: 10px 16px !important;
+    box-shadow: none !important;
+}
+
+.button.primary,
+input[type='submit'],
+.submit-row input[name='_save'],
+.submit-row input[type='submit'] {
+    background: var(--ua-brand) !important;
+    color: #fff !important;
+    border-color: var(--ua-brand) !important;
+}
+
+.button.primary:hover,
+input[type='submit']:hover {
+    background: var(--ua-brand-dark) !important;
+}
+
+.submit-row a.deletelink,
+.button.deletelink {
+    color: #be123c !important;
+    background: #fde9ee !important;
+    border-color: transparent !important;
+}
+
+input[type='text'],
+input[type='email'],
+input[type='number'],
+input[type='search'],
+input[type='password'],
+select,
+textarea {
+    border-radius: 12px !important;
+    border-color: #e6e7f5 !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--ua-brand) !important;
+    box-shadow: 0 0 0 3px #ecebfe !important;
+}
+
+/* ---- Divers -------------------------------------------------------------- */
+a:link,
+a:visited {
+    color: var(--ua-brand);
+}
+
+.module h2,
+.module caption,
+fieldset module h2 {
+    color: var(--ua-ink);
+}
+
+.errornote,
+.errorlist {
+    border-radius: 12px;
+    color: #be123c;
+}
+
+/* Mode sombre : mêmes nuances que le tableau de bord. */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ua-ink: #eef0fb;
+        --ua-muted: #a3a8cc;
+        --ua-line: #2c2e56;
+        --ua-surface-2: #22244a;
+        --ua-surface-hover: #262852;
+    }
+
+    #result_list thead th,
+    table.result-list thead th {
+        background: #22244a !important;
+        color: #a3a8cc !important;
+    }
+
+    #result_list tbody td,
+    table.result-list tbody td {
+        color: #cfd3ec;
+    }
+}
