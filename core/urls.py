@@ -163,6 +163,7 @@ dashboard_urlpatterns = [
     path('pedagogie/groupes/<uuid:session_id>/', views_pedagogie.course_session_detail, name='course-session-detail'),
     path('pedagogie/groupes/<uuid:session_id>/modifier/', views_pedagogie.course_session_edit, name='course-session-edit'),
     path('pedagogie/groupes/<uuid:session_id>/archiver/', views_pedagogie.course_session_archive, name='course-session-archive'),
+    path('pedagogie/groupes/<uuid:session_id>/supprimer/', views_pedagogie.course_session_delete, name='course-session-delete'),
     path('pedagogie/groupes/<uuid:session_id>/presences/', views_pedagogie.group_attendance, name='group-attendance'),
     path('pedagogie/cahier-de-texte/', views_pedagogie.textbook_index, name='textbook'),
     path('pedagogie/cahier-de-texte/<uuid:session_id>/', views_pedagogie.textbook_session, name='textbook-session'),

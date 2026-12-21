@@ -145,12 +145,12 @@ class ProgramTests(PedagogyTestBase):
                 reverse('core:dashboard:course-create')).status_code,
             403,
         )
+        # L'assistant administratif fait partie des gestionnaires pédagogiques.
         self.assertEqual(
-            self.client_for(self.secretaire).post(
+            self.client_for(self.secretaire).get(
                 reverse('core:dashboard:course-edit', args=[self.course.pk]),
-                {},
             ).status_code,
-            403,
+            200,
         )
         self.assertEqual(
             self.manager_client.get(

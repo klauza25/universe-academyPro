@@ -8,7 +8,8 @@ from datetime import date
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Q
+from django.db import transaction
+from django.db.models import Count, F, ProtectedError, Q
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -99,7 +100,7 @@ def program_list(request):
     })
 
 
-@business_write_required('RESP_PEDA', 'DIRECTION')
+@role_required(*GROUP_MANAGE_ROLES)
 def course_create(request):
     form = CourseForm(
         request.POST if request.method == 'POST' else None)
@@ -116,7 +117,7 @@ def course_create(request):
     })
 
 
-@business_write_required('RESP_PEDA', 'DIRECTION')
+@role_required(*GROUP_MANAGE_ROLES)
 def course_edit(request, course_id):
     course = get_object_or_404(Course, id=course_id)
     form = CourseForm(
@@ -143,7 +144,7 @@ def course_edit(request, course_id):
     })
 
 
-@business_write_required('RESP_PEDA', 'DIRECTION')
+@role_required(*GROUP_MANAGE_ROLES)
 @require_POST
 def course_archive(request, course_id):
     course = get_object_or_404(Course, id=course_id)
@@ -164,7 +165,7 @@ def course_archive(request, course_id):
         f'#formation-{course.id}')
 
 
-@business_write_required('RESP_PEDA', 'DIRECTION')
+@role_required(*GROUP_MANAGE_ROLES)
 @require_POST
 def course_restore(request, course_id):
     course = get_object_or_404(Course, id=course_id)
@@ -181,7 +182,7 @@ def course_restore(request, course_id):
         f'{reverse("core:dashboard:programs")}#formation-{course.id}')
 
 
-@business_write_required('RESP_PEDA', 'DIRECTION')
+@role_required(*GROUP_MANAGE_ROLES)
 @require_POST
 def course_delete(request, course_id):
     """Supprime définitivement une formation vierge de tout groupe.
@@ -301,7 +302,7 @@ def lesson_edit(request, lesson_id):
 def course_session_list(request):
     sessions = _my_sessions(request.user).select_related(
         'course'
-    ).prefetch_related('formateurs')
+    ).annotate(nb_inscrits=Count('enrollments')).prefetch_related('formateurs')
 
     status = request.GET.get('status') or ''
     query = (request.GET.get('q') or '').strip()
@@ -316,7 +317,8 @@ def course_session_list(request):
             Q(schedule__icontains=query)
         )
 
-    paginator = Paginator(sessions.distinct(), 20)
+    paginator = Paginator(
+        sessions.distinct().order_by('course__title', 'starts_at', 'id'), 20)
     page = paginator.get_page(request.GET.get('page', 1))
     annees = annee_academique.toutes_les_annees()
     return render(request, 'dashboard/pedagogie/course_session_list.html', {
@@ -355,6 +357,7 @@ def course_session_detail(request, session_id):
     return render(request, 'dashboard/pedagogie/course_session_detail.html', {
         'session': session,
         'enrollments': enrollments,
+        'nb_inscrits': Enrollment.objects.filter(session=session).count(),
         'can_manage': request.user.has_any_role(*GROUP_MANAGE_ROLES),
         'can_write': _can_write_session(request.user, session),
         'can_chat': (
@@ -446,6 +449,47 @@ def course_session_archive(request, session_id):
             request,
             _("Groupe archivé. Les inscriptions et l’historique sont conservés."),
         )
+    return redirect('core:dashboard:course-sessions')
+
+
+@role_required(*GROUP_MANAGE_ROLES)
+@require_POST
+def course_session_delete(request, session_id):
+    """Supprime définitivement un groupe vide (aucune inscription)."""
+    session = get_object_or_404(
+        CourseSession.objects.select_related('course'), id=session_id
+    )
+    inscrits = Enrollment.objects.filter(session=session).count()
+    if inscrits:
+        messages.error(
+            request,
+            _("Ce groupe contient %(n)s inscription(s) : il ne peut pas être supprimé. Archivez-le plutôt.")
+            % {'n': inscrits},
+        )
+        return redirect('core:dashboard:course-sessions')
+
+    before = {
+        'nom': session.display_name,
+        'formation': str(session.course_id),
+        'starts_at': str(session.starts_at),
+        'ends_at': str(session.ends_at),
+        'status': session.status,
+    }
+    try:
+        with transaction.atomic():
+            session.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            _("Ce groupe est lié à d'autres données et ne peut pas être supprimé."),
+        )
+        return redirect('core:dashboard:course-sessions')
+
+    log_audit(
+        request, 'COURSE_SESSION_DELETE', 'CourseSession', str(session.id),
+        before=before, after={'deleted': True},
+    )
+    messages.success(request, _("Groupe supprimé définitivement."))
     return redirect('core:dashboard:course-sessions')
 
 

@@ -25,6 +25,13 @@
         <a href="{% url 'core:dashboard:course-session-edit' session.id %}" class="ua-btn ua-btn-ghost">
             {% translate "Modifier" %}
         </a>
+        {% if nb_inscrits == 0 %}
+        <form method="post" action="{% url 'core:dashboard:course-session-delete' session.id %}"
+              onsubmit="return confirm('{% translate "Supprimer définitivement ce groupe vide ?" %}')">
+            {% csrf_token %}
+            <button type="submit" class="ua-btn ua-btn-ghost text-rose-600">{% translate "Supprimer" %}</button>
+        </form>
+        {% endif %}
         {% endif %}
         <a href="{% url 'core:dashboard:course-sessions' %}" class="ua-btn ua-btn-ghost">{% translate "Retour" %}</a>
     </div>

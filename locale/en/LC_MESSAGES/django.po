@@ -6342,6 +6342,8 @@ msgid ""
 "réinitialisation de son mot de passe. Vérifiez son identité avant "
 "d'autoriser le changement."
 msgstr ""
+"%(nom)s (%(email)s, code %(code)s, request %(ref)s) requests a password "
+"reset. Verify their identity before authorizing the change."
 
 msgid ""
 "Conservez cette référence : elle permet à l'administration de retrouver "
@@ -6357,3 +6359,28 @@ msgstr "Link copied"
 
 msgid "Votre référence de demande"
 msgstr "Your request reference"
+
+msgid ""
+"Ce groupe contient %(n)s inscription(s) : il ne peut pas être supprimé. "
+"Archivez-le plutôt."
+msgstr ""
+"This group has %(n)s enrollment(s): it cannot be deleted. Archive it "
+"instead."
+
+msgid "Ce groupe est lié à d'autres données et ne peut pas être supprimé."
+msgstr "This group is linked to other data and cannot be deleted."
+
+msgid "Groupe supprimé définitivement."
+msgstr "Group permanently deleted."
+
+msgid "Supprimer"
+msgstr "Delete"
+
+msgid "Supprimer définitivement ce groupe vide ?"
+msgstr "Permanently delete this empty group?"
+
+msgid "Un groupe porte déjà ce nom."
+msgstr "A group already has this name."
+
+msgid "Une formation porte déjà ce nom."
+msgstr "A formation already has this name."

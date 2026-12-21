@@ -1061,6 +1061,20 @@ class CourseForm(PlaceholderMixin, forms.ModelForm):
             'certificate_eligible': forms.CheckboxInput(),
         }
 
+    def clean_title(self):
+        """Un nom de formation ne doit jamais être en double."""
+        titre = (self.cleaned_data.get('title') or '').strip()
+        if not titre:
+            return titre
+        normalise = _normaliser_nom(titre)
+        doublons = Course.objects.exclude(pk=self.instance.pk) if self.instance.pk \
+            else Course.objects.all()
+        for autre in doublons.only('title'):
+            if _normaliser_nom(autre.title) == normalise:
+                raise forms.ValidationError(
+                    _("Une formation porte déjà ce nom."))
+        return titre
+
 
 class ModuleForm(PlaceholderMixin, forms.ModelForm):
     """Module d'une formation, rangé automatiquement à la suite des autres.
@@ -1169,6 +1183,20 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
         ).distinct().order_by('first_name', 'last_name', 'email')
         self.fields['formateurs'].help_text = _(
             "Maintenez Ctrl (ou Cmd) pour sélectionner plusieurs formateurs.")
+
+    def clean_name(self):
+        """Un nom de groupe ne doit jamais être en double (groupe = formation)."""
+        nom = (self.cleaned_data.get('name') or '').strip()
+        if not nom:
+            return nom
+        normalise = _normaliser_nom(nom)
+        doublons = CourseSession.objects.exclude(pk=self.instance.pk) \
+            if self.instance.pk else CourseSession.objects.all()
+        for autre in doublons.exclude(name='').only('name'):
+            if _normaliser_nom(autre.name) == normalise:
+                raise forms.ValidationError(
+                    _("Un groupe porte déjà ce nom."))
+        return nom
 
     def clean(self):
         cleaned = super().clean()

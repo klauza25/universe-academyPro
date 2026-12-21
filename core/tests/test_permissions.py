@@ -364,10 +364,8 @@ class ElevatedBusinessAccessTests(BusinessTestBase):
             ('lesson-edit', [self.lesson.id]),
             ('resource-create', []),
             ('resource-edit', [self.resource.id]),
-            ('course-create', []),
-            ('course-edit', [self.course.id]),
-            ('course-archive', [self.course.id]),
-            ('course-restore', [self.course.id]),
+            # Les formations sont gérables par l'administration et la
+            # responsable pédagogique (politique définie avec la direction).
         )
         for user in (self.super_admin, self.admin):
             for name, args in cases:

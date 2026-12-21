@@ -1413,7 +1413,7 @@ html[data-son="off"] .ua-son-actif { display: none; }
 
 .ua-cloche { position: relative; }
 
-.ua-cloche-btn { list-style: none; cursor: pointer; }
+.ua-cloche-btn { list-style: none; cursor: pointer; overflow: visible; }
 .ua-cloche-btn::-webkit-details-marker { display: none; }
 
 .ua-cloche[open] .ua-cloche-btn {
@@ -1423,18 +1423,20 @@ html[data-son="off"] .ua-son-actif { display: none; }
 
 .ua-cloche-pastille {
     position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 18px;
-    padding: 0 5px;
+    z-index: 40;
+    top: -6px;
+    right: -8px;
+    min-width: 22px;
+    padding: 0 6px;
     border-radius: 999px;
-    background: var(--ua-badge-rose-bg);
-    color: var(--ua-badge-rose-fg);
-    box-shadow: 0 0 0 2px var(--ua-surface);
-    font-size: 0.66rem;
+    background: var(--ua-tone-rose-fg, #e11d48);
+    color: #fff;
+    box-shadow: 0 0 0 3px var(--ua-surface), 0 4px 10px var(--ua-shadow-ink);
+    font-size: 0.72rem;
     font-weight: 800;
-    line-height: 18px;
+    line-height: 20px;
     text-align: center;
+    pointer-events: none;
 }
 
 .ua-cloche-panneau {
