@@ -6360,13 +6360,6 @@ msgstr "Link copied"
 msgid "Votre référence de demande"
 msgstr "Your request reference"
 
-msgid ""
-"Ce groupe contient %(n)s inscription(s) : il ne peut pas être supprimé. "
-"Archivez-le plutôt."
-msgstr ""
-"This group has %(n)s enrollment(s): it cannot be deleted. Archive it "
-"instead."
-
 msgid "Ce groupe est lié à d'autres données et ne peut pas être supprimé."
 msgstr "This group is linked to other data and cannot be deleted."
 
@@ -6376,11 +6369,24 @@ msgstr "Group permanently deleted."
 msgid "Supprimer"
 msgstr "Delete"
 
-msgid "Supprimer définitivement ce groupe vide ?"
-msgstr "Permanently delete this empty group?"
-
 msgid "Un groupe porte déjà ce nom."
 msgstr "A group already has this name."
 
 msgid "Une formation porte déjà ce nom."
 msgstr "A formation already has this name."
+
+msgid ""
+"Ce groupe contient %(p)s paiement(s), %(c)s certificat(s) et %(r)s "
+"ressource(s) : sa suppression est refusée pour protéger l'historique. "
+"Utilisez « Archiver »."
+msgstr ""
+"This group has %(p)s payment(s), %(c)s certificate(s) and %(r)s resource(s):"
+" deletion is refused to protect history. Use 'Archive' instead."
+
+msgid ""
+"Supprimer définitivement ce groupe de « %(c)s » et ses %(n)s inscription(s) "
+"?"
+msgstr "Permanently delete this group of '%(c)s' and its %(n)s enrollment(s)?"
+
+msgid "Supprimer définitivement ce groupe et ses %(n)s inscription(s) ?"
+msgstr "Permanently delete this group and its %(n)s enrollment(s)?"

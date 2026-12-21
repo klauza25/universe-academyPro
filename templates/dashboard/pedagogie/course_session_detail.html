@@ -25,9 +25,9 @@
         <a href="{% url 'core:dashboard:course-session-edit' session.id %}" class="ua-btn ua-btn-ghost">
             {% translate "Modifier" %}
         </a>
-        {% if nb_inscrits == 0 %}
+        {% if peut_supprimer %}
         <form method="post" action="{% url 'core:dashboard:course-session-delete' session.id %}"
-              onsubmit="return confirm('{% translate "Supprimer définitivement ce groupe vide ?" %}')">
+              onsubmit="return confirm('{% blocktrans with n=nb_inscrits %}Supprimer définitivement ce groupe et ses {{ n }} inscription(s) ?{% endblocktrans %}')">
             {% csrf_token %}
             <button type="submit" class="ua-btn ua-btn-ghost text-rose-600">{% translate "Supprimer" %}</button>
         </form>

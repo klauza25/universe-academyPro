@@ -24,9 +24,9 @@ from .forms import (
     ResourceForm, TextbookEntryForm, TrainerCheckInForm,
 )
 from .models import (
-    AccountStatus, Attendance, Conversation, Course, CourseSession, Enrollment,
-    Lesson, Module, Resource, ResourceFeedback, SessionRecord,
-    TrainerCheckIn, User,
+    AccountStatus, Attendance, Certificate, Conversation, Course, CourseSession,
+    Enrollment, Lesson, Module, Payment, Resource, ResourceFeedback,
+    SessionRecord, TrainerCheckIn, User,
 )
 from .utils import log_audit
 
@@ -302,7 +302,11 @@ def lesson_edit(request, lesson_id):
 def course_session_list(request):
     sessions = _my_sessions(request.user).select_related(
         'course'
-    ).annotate(nb_inscrits=Count('enrollments')).prefetch_related('formateurs')
+    ).annotate(
+        nb_inscrits=Count('enrollments', distinct=True),
+        nb_paiements=Count('enrollments__payments', distinct=True),
+        nb_ressources=Count('resources', distinct=True),
+    ).prefetch_related('formateurs')
 
     status = request.GET.get('status') or ''
     query = (request.GET.get('q') or '').strip()
@@ -358,6 +362,12 @@ def course_session_detail(request, session_id):
         'session': session,
         'enrollments': enrollments,
         'nb_inscrits': Enrollment.objects.filter(session=session).count(),
+        'peut_supprimer': (
+            not Payment.objects.filter(enrollment__session=session).exists()
+            and not Certificate.objects.filter(
+                enrollment__session=session).exists()
+            and not Resource.objects.filter(session=session).exists()
+        ),
         'can_manage': request.user.has_any_role(*GROUP_MANAGE_ROLES),
         'can_write': _can_write_session(request.user, session),
         'can_chat': (
@@ -455,16 +465,22 @@ def course_session_archive(request, session_id):
 @role_required(*GROUP_MANAGE_ROLES)
 @require_POST
 def course_session_delete(request, session_id):
-    """Supprime définitivement un groupe vide (aucune inscription)."""
+    """Supprime un groupe, avec ses inscriptions, si aucune donnée financière
+    n'y est rattachée. Les groupes déjà encaissés restent archivables seulement.
+    """
     session = get_object_or_404(
         CourseSession.objects.select_related('course'), id=session_id
     )
-    inscrits = Enrollment.objects.filter(session=session).count()
-    if inscrits:
+    inscriptions = Enrollment.objects.filter(session=session)
+    paiements = Payment.objects.filter(enrollment__in=inscriptions).count()
+    certificats = Certificate.objects.filter(enrollment__in=inscriptions).count()
+    ressources = Resource.objects.filter(session=session).count()
+
+    if paiements or certificats or ressources:
         messages.error(
             request,
-            _("Ce groupe contient %(n)s inscription(s) : il ne peut pas être supprimé. Archivez-le plutôt.")
-            % {'n': inscrits},
+            _("Ce groupe contient %(p)s paiement(s), %(c)s certificat(s) et %(r)s ressource(s) : sa suppression est refusée pour protéger l'historique. Utilisez « Archiver ».")
+            % {'p': paiements, 'c': certificats, 'r': ressources},
         )
         return redirect('core:dashboard:course-sessions')
 
@@ -474,9 +490,13 @@ def course_session_delete(request, session_id):
         'starts_at': str(session.starts_at),
         'ends_at': str(session.ends_at),
         'status': session.status,
+        'inscriptions': inscriptions.count(),
     }
     try:
         with transaction.atomic():
+            # Les présences et notes partent avec l'inscription (CASCADE) ;
+            # le chat de groupe et les séances partent avec le groupe.
+            inscriptions.delete()
             session.delete()
     except ProtectedError:
         messages.error(
