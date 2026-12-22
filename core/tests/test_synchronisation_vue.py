@@ -10,11 +10,38 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.core.management.base import CommandError
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
 from core.models import AuditLog, RoleKey
 from core.tests.base import BusinessTestBase
+from core.views_synchronisation import _resumer
+
+
+class ResumerSynchronisationTests(SimpleTestCase):
+    def test_agrege_les_bilans_eleves_et_journal(self):
+        sortie = (
+            'Classeurs reçus : 2\n'
+            'Écrit : 1 compte(s) étudiant(s) créé(s), 4 inscription(s), '
+            '2 paiement(s) (50 000 FCFA)\n'
+            'Journal de caisse\n'
+            '871 ligne(s) lue(s) dans controles_mensuels_brazzaville.xlsx.\n'
+            'Écrit : 0 paiement(s) étudiant(s), 0 entrée(s) et 0 sortie(s) '
+            'de caisse, 0 mois complété(s) — 0 FCFA.\n'
+        )
+        resume = _resumer(sortie)
+        self.assertIn('1 compte(s)', resume)
+        self.assertIn('2 paiement(s)', resume)
+        self.assertIn('0 paiement(s) étudiant(s)', resume)
+        self.assertNotIn('déjà à jour', resume)
+
+    def test_mention_classeurs_a_jour_si_rien_ne_change(self):
+        sortie = (
+            'Écrit : 0 compte(s) étudiant(s)\n'
+            'Écrit : 0 paiement(s) étudiant(s), 0 entrée(s) et 0 sortie(s) '
+            'de caisse — 0 FCFA.\n'
+        )
+        self.assertIn('déjà à jour', _resumer(sortie))
 
 
 class SynchronisationVueTests(BusinessTestBase):

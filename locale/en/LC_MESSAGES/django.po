@@ -5078,9 +5078,6 @@ msgstr "A synchronization is already in progress."
 msgid "Synchronisation impossible : %(detail)s"
 msgstr "Synchronization failed: %(detail)s"
 
-msgid "Synchronisation terminée : %(resume)s"
-msgstr "Synchronization completed: %(resume)s"
-
 msgid ""
 "Lancer la synchronisation des classeurs ? Les données importées seront mises"
 " à jour."
@@ -6390,3 +6387,6 @@ msgstr "Permanently delete this group of '%(c)s' and its %(n)s enrollment(s)?"
 
 msgid "Supprimer définitivement ce groupe et ses %(n)s inscription(s) ?"
 msgstr "Permanently delete this group and its %(n)s enrollment(s)?"
+
+msgid "Synchronisation terminée le %(quand)s : %(resume)s"
+msgstr "Synchronization completed on %(quand)s: %(resume)s"
