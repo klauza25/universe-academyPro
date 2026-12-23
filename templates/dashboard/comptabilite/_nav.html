@@ -5,7 +5,7 @@
 <a href="{% url 'core:dashboard:student-list' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'student-list' and not request.GET.paiement or request.resolver_match.url_name == 'student-detail' or request.resolver_match.url_name == 'enrollment-detail' %}is-active{% endif %}">
     {% icon "graduation" %}<span>{% translate "Étudiants" %}</span>
 </a>
-<a href="{% url 'core:dashboard:student-list' %}?paiement=paye" class="ua-nav-link {% if request.resolver_match.url_name == 'student-list' and request.GET.paiement %}is-active{% endif %}">
+<a href="{% url 'core:dashboard:payments-by-course' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'payments-by-course' %}is-active{% endif %}">
     {% icon "credit-card" %}<span>{% translate "Paiements étudiants" %}</span>
 </a>
 {% include "dashboard/messagerie/_nav_item.html" %}

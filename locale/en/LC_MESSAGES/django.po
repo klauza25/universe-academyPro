@@ -6402,3 +6402,39 @@ msgstr "No payment"
 
 msgid "À venir"
 msgstr ""
+
+msgid "Aucun paiement pour cette formation."
+msgstr "No payment for this formation."
+
+msgid "Aucun paiement étudiant."
+msgstr "No student payments."
+
+msgid "Ayant payé"
+msgstr ""
+
+msgid "Encaissé"
+msgstr "Collected"
+
+msgid "Montants encaissés et restes à recouvrer, formation par formation."
+msgstr "Amounts collected and balances due, formation by formation."
+
+msgid "Paiements par formation"
+msgstr ""
+
+msgid "Paiements étudiants par formation"
+msgstr "Student payments by formation"
+
+msgid "Total encaissé"
+msgstr "Total collected"
+
+msgid "Toutes les formations"
+msgstr "All formations"
+
+msgid "ayant payé"
+msgstr "with payment"
+
+msgid "sans paiement"
+msgstr "without payment"
+
+msgid "étudiant(s)"
+msgstr "student(s)"
