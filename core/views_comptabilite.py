@@ -2,7 +2,6 @@
 import csv
 import mimetypes
 import os
-from collections import defaultdict
 from datetime import timedelta
 
 from django.contrib import messages
@@ -1050,104 +1049,97 @@ def _frais_inscription_pratiqués(enrollment):
 
 
 @role_required(*FINANCE_ROLES)
-def payments_by_course(request):
-    """Liste les paiements étudiants regroupés par formation.
+def payment_students(request):
+    """Étudiants actifs et paiement du mois en cours, formation par formation.
 
-    Un tableau récapitulatif par formation (effectif, payés, attendu, réglé,
-    reste) puis le détail des paiements, filtrable par formation et par statut
-    de paiement de l'étudiant dans cette formation.
+    Un seul écran « Paiement » : par défaut tous les étudiants actifs, avec un
+    choix de formation et, aligné en regard de chaque nom, un pastille de
+    statut pour le mois en cours (payé / partiel / impayé).
     """
-    cours = list(Course.objects.all().order_by('title'))
+    aujourd_hui = timezone.localdate()
+    annee, mois = aujourd_hui.year, aujourd_hui.month
+    mois_label = dict(MOIS)[mois]
+
     course_id = (request.GET.get('course') or '').strip()
+    query = (request.GET.get('q') or '').strip()
     etat = (request.GET.get('etat') or '').strip()
-    if etat not in ('', 'paye', 'non_paye'):
+    if etat not in ('', 'paye', 'partiel', 'impaye'):
         etat = ''
 
     inscriptions = Enrollment.objects.filter(
-        session__course__isnull=False
-    ).select_related('session__course', 'student')
-    paiements = Payment.objects.filter(
-        status=Payment.Status.COMPLETED,
-        enrollment__session__course__isnull=False,
-    ).select_related(
-        'enrollment__student', 'enrollment__session__course'
-    ).order_by('-paid_at', 'enrollment__student__last_name')
+        status=Enrollment.Status.ACTIVE,
+        student__account_status=AccountStatus.ACTIVE,
+        session__course__active=True,
+    ).select_related('session__course', 'student').prefetch_related(
+        'payments'
+    ).order_by('student__last_name', 'student__first_name')
 
-    par_cours_inscriptions = defaultdict(list)
+    cours = Course.objects.filter(
+        pk__in=inscriptions.values_list('session__course_id', flat=True)
+    ).order_by('title')
+    if course_id:
+        inscriptions = inscriptions.filter(session__course_id=course_id)
+
+    etudiants = {}
     for dossier in inscriptions:
-        par_cours_inscriptions[dossier.session.course_id].append(dossier)
-    par_cours_paiements = defaultdict(list)
-    for paiement in paiements:
-        par_cours_paiements[
-            paiement.enrollment.session.course_id].append(paiement)
+        etudiants.setdefault(dossier.student_id, {
+            'student': dossier.student,
+            'dossiers': [],
+        })['dossiers'].append(dossier)
 
-    groupes = []
-    for course in cours:
-        dossiers = par_cours_inscriptions.get(course.pk, [])
-        reglements = par_cours_paiements.get(course.pk, [])
-        if not dossiers and not reglements:
+    lignes = []
+    for item in etudiants.values():
+        etudiant = item['student']
+        if query and not any(terme in (
+                f'{etudiant.first_name} {etudiant.last_name} '
+                f'{etudiant.email} {etudiant.internal_code or ""}'
+        ).casefold() for terme in (query.casefold(),)):
             continue
-        etudiants = {d.student_id: d.student for d in dossiers}
-        for p in reglements:
-            etudiants.setdefault(p.enrollment.student_id, p.enrollment.student)
-        payants = {p.enrollment.student_id for p in reglements}
-        attendu = sum(d.total_due for d in dossiers)
-        regle = sum(p.amount for p in reglements)
-        reste = max(attendu - regle, 0)
-        lignes_paiements = reglements
-        if etat == 'paye':
-            lignes_paiements = [
-                p for p in reglements if p.enrollment.student_id in payants]
-        elif etat == 'non_paye':
-            lignes_paiements = [
-                p for p in reglements if p.enrollment.student_id not in payants]
-        groupes.append({
-            'course': course,
-            'effectif': len(etudiants),
-            'payants': len(payants),
-            'non_payants': len(etudiants) - len(payants),
+        attendu = sum(
+            d.monthly_amount_due(annee, mois) for d in item['dossiers'])
+        paye = sum(
+            p.amount for d in item['dossiers']
+            for p in d.payments.all()
+            if p.status == Payment.Status.COMPLETED
+            and p.period_year == annee and p.period_month == mois
+        )
+        reste = max(attendu - paye, 0)
+        if attendu <= 0:
+            statut = 'not_due'
+        elif reste <= 0:
+            statut = 'paye'
+        elif paye > 0:
+            statut = 'partiel'
+        else:
+            statut = 'impaye'
+        if etat and statut != etat:
+            continue
+        lignes.append({
+            'student': etudiant,
+            'formations': [d.session.course.title for d in item['dossiers']],
             'attendu': attendu,
-            'regle': regle,
+            'paye': paye,
             'reste': reste,
-            'paiements': lignes_paiements,
+            'statut': statut,
         })
 
-    if course_id:
-        groupes = [g for g in groupes if str(g['course'].pk) == course_id]
-
-    if request.GET.get('export') == 'csv':
-        reponse = HttpResponse(content_type='text/csv; charset=utf-8')
-        reponse['Content-Disposition'] = (
-            'attachment; filename="paiements_par_formation.csv"')
-        ecrivain = csv.writer(reponse, delimiter=';')
-        ecrivain.writerow([
-            'Formation', 'Date', 'Étudiant', 'Code interne', 'Référence',
-            'Motif', 'Année', 'Mois', 'Montant (FCFA)',
-        ])
-        for groupe in groupes:
-            for p in groupe['paiements']:
-                ecrivain.writerow([
-                    groupe['course'].title,
-                    timezone.localdate(p.paid_at).isoformat(),
-                    p.enrollment.student.display_label,
-                    p.enrollment.student.internal_code or '',
-                    p.reference,
-                    p.get_motif_display(),
-                    p.period_year or '',
-                    p.period_month or '',
-                    p.amount,
-                ])
-        return reponse
-
-    return render(request, 'dashboard/comptabilite/payments_by_course.html', {
-        'groupes': groupes,
-        'courses': [g['course'] for g in groupes],
+    paginator = Paginator(lignes, 20)
+    page = paginator.get_page(request.GET.get('page', 1))
+    return render(request, 'dashboard/comptabilite/payment_students.html', {
+        'page': page,
+        'cours': cours,
         'course_filter': course_id,
+        'query': query,
         'etat_filter': etat,
-        'total_regle': sum(g['regle'] for g in groupes),
-        'total_attendu': sum(g['attendu'] for g in groupes),
-        'total_reste': sum(g['reste'] for g in groupes),
-        'total_paiements': sum(len(g['paiements']) for g in groupes),
+        'annee': annee,
+        'mois': mois,
+        'mois_label': mois_label,
+        'compteurs': {
+            'paye': sum(1 for l in lignes if l['statut'] == 'paye'),
+            'partiel': sum(1 for l in lignes if l['statut'] == 'partiel'),
+            'impaye': sum(1 for l in lignes if l['statut'] == 'impaye'),
+            'not_due': sum(1 for l in lignes if l['statut'] == 'not_due'),
+        },
     })
 
 

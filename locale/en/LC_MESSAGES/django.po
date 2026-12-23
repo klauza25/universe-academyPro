@@ -6403,38 +6403,32 @@ msgstr "No payment"
 msgid "À venir"
 msgstr ""
 
-msgid "Aucun paiement pour cette formation."
-msgstr "No payment for this formation."
-
-msgid "Aucun paiement étudiant."
-msgstr "No student payments."
-
-msgid "Ayant payé"
-msgstr ""
-
-msgid "Encaissé"
-msgstr "Collected"
-
-msgid "Montants encaissés et restes à recouvrer, formation par formation."
-msgstr "Amounts collected and balances due, formation by formation."
-
-msgid "Paiements par formation"
-msgstr ""
-
-msgid "Paiements étudiants par formation"
-msgstr "Student payments by formation"
-
-msgid "Total encaissé"
-msgstr "Total collected"
-
 msgid "Toutes les formations"
 msgstr "All formations"
 
-msgid "ayant payé"
-msgstr "with payment"
-
-msgid "sans paiement"
-msgstr "without payment"
-
 msgid "étudiant(s)"
 msgstr "student(s)"
+
+msgid "Aucun étudiant actif pour ces critères."
+msgstr "No active students for these criteria."
+
+msgid "Encaisser une mensualité"
+msgstr "Collect a monthly fee"
+
+msgid "Nom, code, email…"
+msgstr ""
+
+msgid "Non payé pour %(m)s %(a)s : %(d)s FCFA attendus"
+msgstr "Unpaid for %(m)s %(a)s: %(d)s FCFA expected"
+
+msgid "Partiel pour %(m)s %(a)s : %(p)s FCFA payés, %(r)s FCFA restants"
+msgstr "Partial for %(m)s %(a)s: %(p)s FCFA paid, %(r)s FCFA remaining"
+
+msgid "Payé pour %(m)s %(a)s : %(p)s FCFA"
+msgstr "Paid for %(m)s %(a)s: %(p)s FCFA"
+
+msgid "Statut du mois"
+msgstr "Current month status"
+
+msgid "Étudiants actifs et règlement du mois en cours."
+msgstr "Active students and current month payment status."

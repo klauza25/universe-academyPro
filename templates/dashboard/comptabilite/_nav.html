@@ -5,8 +5,8 @@
 <a href="{% url 'core:dashboard:student-list' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'student-list' and not request.GET.paiement or request.resolver_match.url_name == 'student-detail' or request.resolver_match.url_name == 'enrollment-detail' %}is-active{% endif %}">
     {% icon "graduation" %}<span>{% translate "Étudiants" %}</span>
 </a>
-<a href="{% url 'core:dashboard:payments-by-course' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'payments-by-course' %}is-active{% endif %}">
-    {% icon "credit-card" %}<span>{% translate "Paiements étudiants" %}</span>
+<a href="{% url 'core:dashboard:payment-students' %}" class="ua-btn ua-btn-ghost ua-btn-sm w-full justify-start {% if request.resolver_match.url_name == 'payment-students' %}is-active{% endif %}">
+    {% icon "credit-card" %}<span>{% translate "Paiement" %}</span>
 </a>
 {% include "dashboard/messagerie/_nav_item.html" %}
 <a href="{% url 'core:dashboard:journal' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'journal' or request.resolver_match.url_name == 'transaction-detail' or request.resolver_match.url_name == 'transaction-edit' %}is-active{% endif %}">
