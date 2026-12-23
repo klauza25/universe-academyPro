@@ -881,6 +881,36 @@ class StudentDashboardTests(PedagogyTestBase):
         self.assertEqual(ligne['paid'], 10000)
         self.assertEqual(ligne['remaining'], 20000)
 
+    def test_dashboard_non_actif_sans_reste(self):
+        self.enrollment.status = Enrollment.Status.SUSPENDED
+        self.enrollment.save(update_fields=['status'])
+
+        response = self.client_for(self.etudiant).get(
+            reverse('core:dashboard:etudiant-dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['monthly_situation'], [])
+        self.assertEqual(response.context['balance'], 0)
+
+    def test_dashboard_mois_avant_anniversaire_sans_reste(self):
+        # Inscrit un jour situe dans le futur par rapport a aujourd'hui : le
+        # mois courant n'est pas encore exigible (l'anniversaire n'est pas arrive).
+        jour_inscription = min(self.today.day + 1, 28)
+        self.enrollment.start_date = self.today.replace(day=jour_inscription)
+        self.enrollment.save(update_fields=['start_date'])
+
+        response = self.client_for(self.etudiant).get(
+            reverse('core:dashboard:etudiant-dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        lignes_courantes = [
+            ligne for ligne in response.context['monthly_situation']
+            if ligne['year'] == self.today.year
+            and ligne['month'] == dict(MOIS)[self.today.month]
+        ]
+        self.assertEqual(lignes_courantes, [])
+        # Le mois courant est exclu ; les mois futurs demeurent exigibles.
+
 
 class CourseSessionGroupTests(PedagogyTestBase):
     """Écran Groupes : création, édition et périmètre de lecture."""

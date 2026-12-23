@@ -82,7 +82,35 @@ Le codec `unicode_escape` est bien présent quand on lance `.venv/bin/python` en
 
 ---
 
-## 6. Commandes de vérification
+## 6. Investigation du « nouveau paiement » (22/12, fin de journée)
+
+### Classer les trois classeurs évoqués
+| ID | Nom téléchargé | Classement | Contenu |
+|---|---|---|---|
+| `1skjUY883…47NvTfpRYygCU` | `gestion_des_etudiants.xlsx` | `etudiants` | 21 onglets, 307 mensualités |
+| `1GmjRV7T1…Z6ezfgwd9xIA41gU` | `controles_mensuels_brazzaville.xlsx` | `journal` | 18 onglets, 871 lignes |
+| `1R27WyQn…jqzGrnb13w5rw` | `tableau_de_bord_ua.xlsx` | **`inconnu`** | 5 onglets ; `Données` est un `=IMPORTRANGE` du journal ci-dessus (0 différence cellule par cellule), `Les_Finances` est une synthèse, `Les_Etudiants` un tableau de noms |
+
+**Conséquence important :** même en ajoutant le 3ᵉ ID à `CLASSEURS_GOOGLE_IDS`, aucun importeur ne le traiterait : `google_sheets.classer_classeur()` le classe `inconnu` et `synchroniser_classeurs` se contente d'un avertissement.
+
+### Confrontation avec la base (locale et serveur)
+- Journal : **871 lignes**, dernière = `963 — 10/12/2026 — DISSINDA NZOUMBA Fatou Carine — 15 000 F`, déjà en base (`TRX-2026-1330` / `PAY-20261210-…`).
+- `feuille_import.reconcilier()` → **0 nouveau paiement, 0 nouvelle opération**, 6 écarts (montants déjà réglés différemment).
+- `eleves_import.preparer()` → **307 mensualités dans le plan, toutes déjà présentes en base** (montant + date).
+- Export public relancé avec cache-buster `&t=<timestamp>` à 18:53 puis ~19:00 : **aucune ligne ajoutée** dans les 3 classeurs ; comparaison cellule par cellule du classeur élèves entre les deux téléchargements : **0 différence**.
+- Derniers paiements en base (local = serveur) : `10/12/2026`, rien après.
+
+### Ce qui bloque réellement
+1. **Aucun nouveau paiement n'est visible dans les exports publics des 3 classeurs** à l'instant du test. Le 3ᵉ classeur n'est qu'un miroir (`IMPORTRANGE`) du journal principal.
+2. Si le paiement a été saisi dans **un autre classeur privé**, un **autre compte Google**, ou **non enregistré**, l'export public ne le contient pas : la synchronisation ne peut pas le voir.
+3. Si le paiement est dans une **case de mois d'un mois futur** (ex. janvier 2027), il est volontairement ignoré (`mensualité d'un mois non encore commencé` : 4 cas pour ETALI Noellie).
+4. S'il est dans une **case ambiguë** (`ok`, `*`, « non payee »…) ou dans la colonne **frais d'inscription / coût total**, il n'est pas importé (9 cases ambiguës, 187 frais, 29 coûts totaux signalés).
+5. **Pour les 3 classeurs actuels, il n'y a donc rien à corriger dans le code** : le flux fonctionne, mais il n'a rien de nouveau à importer.
+
+### Pour trancher
+Demander le **nom de l'étudiant, le montant, la date et l'onglet/cellule exacte** du paiement, ou vérifier que la modification est bien **enregistrée dans le classeur public** `controles_mensuels_brazzaville.xlsx` / `gestion_des_etudiants.xlsx` (et non dans une copie privée).
+
+## 7. Commandes de vérification
 
 ```bash
 .venv/bin/python manage.py etat_google

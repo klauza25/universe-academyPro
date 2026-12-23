@@ -1879,26 +1879,39 @@ def etudiant_dashboard(request):
         for ligne in paiements_mensuels
     }
     situation_mensuelle = []
+    balance = 0
     for enrollment in enrollments:
+        # Seules les inscriptions actives font l'objet d'un reste à payer affiché.
+        if enrollment.status != Enrollment.Status.ACTIVE:
+            continue
         for year, month in enrollment.billing_periods():
+            # Le mois civil en cours n'est exigible qu'à partir du jour
+            # anniversaire de l'inscription (ex: inscrit le 11 -> exigible a
+            # partir du 11 du mois). Tant que cette date n'est pas arrivee,
+            # il n'y a aucun reste a payer pour ce mois.
+            if (year, month) == (today.year, today.month):
+                if not enrollment.start_date or today.day < enrollment.start_date.day:
+                    continue
             due = enrollment.monthly_amount_due(year, month)
             if due <= 0:
                 continue
             paid = paye_par_mois.get((enrollment.pk, year, month), 0)
+            remaining = max(due - paid, 0)
             situation_mensuelle.append({
                 'course': enrollment.session.course.title,
                 'year': year,
                 'month': dict(MOIS)[month],
                 'due': due,
                 'paid': paid,
-                'remaining': max(due - paid, 0),
+                'remaining': remaining,
             })
+            balance += remaining
 
     total_due = sum(e.total_due for e in enrollments)
     total_paid = sum(
         p.amount for p in payments if p.status == Payment.Status.COMPLETED
     )
-    # Chaque groupe de l'apprenant ouvre son chat d'ensemble, créé à la volée.
+    # Chaque groupe de l'apprenant ouvre son chat d'ensemble, creer a la vollee.
     groupes = []
     for enrollment in enrollments:
         if enrollment.status not in (
@@ -1927,7 +1940,7 @@ def etudiant_dashboard(request):
         ),
         'total_due': total_due,
         'total_paid': total_paid,
-        'balance': sum(e.balance_due for e in enrollments),
+        'balance': balance,
         'monthly_situation': situation_mensuelle,
         'groupes': groupes,
     })
