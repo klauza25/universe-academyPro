@@ -142,11 +142,15 @@ class Ligne:
 def lire(classeur) -> list[Ligne]:
     import openpyxl
     feuilles = openpyxl.load_workbook(classeur, data_only=True)
-    if ONGLET not in feuilles.sheetnames:
+    onglet = ONGLET
+    if onglet not in feuilles.sheetnames and 'Données' in feuilles.sheetnames:
+        # Le tableau de bord UA porte le même journal sous le nom « Données ».
+        onglet = 'Données'
+    if onglet not in feuilles.sheetnames:
         raise ValueError(f"onglet {ONGLET} absent de {classeur}")
     lignes = []
     dernier_jour = None
-    for rang, rude in enumerate(list(feuilles[ONGLET].values)[PREMIERE_LIGNE - 1:], PREMIERE_LIGNE):
+    for rang, rude in enumerate(list(feuilles[onglet].values)[PREMIERE_LIGNE - 1:], PREMIERE_LIGNE):
         cells = list(rude) + [None] * 10
         date, operation, libelle, intitule, mois, annee, montant, commentaire, nom, formation = cells[:10]
         # Une ligne sans date prolonge celle du dessus : le journal ne répète

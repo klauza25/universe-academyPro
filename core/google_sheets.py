@@ -383,17 +383,24 @@ def classer_classeur(chemin: str | Path) -> str:
     classeur = load_workbook(chemin, read_only=True, data_only=True)
     try:
         onglets = list(classeur.sheetnames)
+        if any(MOTIF_BASE_ETUDIANTS.search(onglet) for onglet in onglets):
+            return 'etudiants'
+        if any(MOTIF_JOURNAL.search(onglet) for onglet in onglets):
+            return 'journal'
+        # Le tableau de bord UA reprend le journal dans un onglet « Données »
+        # (souvent via IMPORTRANGE). Sans cette signature, il était classé
+        # « inconnu » et aucun importeur ne lisait ses écritures.
+        if 'Données' in onglets:
+            entete = ' '.join(
+                str(cellule or '')
+                for ligne in list(classeur['Données'].iter_rows(
+                    min_row=1, max_row=5, max_col=4, values_only=True))
+                for cellule in ligne
+            ).upper()
+            if 'ENREGISTREMENT DES OPERATIONS' in entete:
+                return 'journal'
     finally:
         classeur.close()
-
-    # L'onglet « Base Etudiants » ne trompe pas : c'est la signature du
-    # classeur des élèves. Les seuls noms de mois ne suffisent pas (le journal
-    # de caisse en porte aussi), et « Données » apparaît dans plusieurs
-    # classeurs : on reste donc sur des signatures franches.
-    if any(MOTIF_BASE_ETUDIANTS.search(onglet) for onglet in onglets):
-        return 'etudiants'
-    if any(MOTIF_JOURNAL.search(onglet) for onglet in onglets):
-        return 'journal'
     return 'inconnu'
 
 
