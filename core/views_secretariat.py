@@ -45,7 +45,15 @@ def student_list(request):
     status = request.GET.get('status') or ''
     course_id = request.GET.get('course') or ''
     paiement = request.GET.get('paiement') or ''
+    paiement_vue = request.GET.get('paiement_vue') == '1'
     annee = annee_academique.depuis_la_requete(request)
+    if paiement_vue:
+        # Le bouton « Paiement » liste uniquement les étudiants actifs.
+        status = AccountStatus.ACTIVE
+        students = students.filter(
+            account_status=AccountStatus.ACTIVE,
+            enrollments__status=Enrollment.Status.ACTIVE,
+        ).distinct()
     if query:
         students = students.filter(
             Q(first_name__icontains=query) |
@@ -82,10 +90,53 @@ def student_list(request):
 
     paginator = Paginator(students.order_by('last_name', 'first_name'), 20)
     page = paginator.get_page(request.GET.get('page', 1))
+
+    # Statut du mois en cours, aligné en regard de chaque nom quand la vue
+    # « Paiement » est activée (ou qu'un filtre de paiement est posé).
+    paiement_mois = {}
+    if paiement_vue or paiement:
+        aujourd_hui = timezone.localdate()
+        annee_courante, mois_courant = aujourd_hui.year, aujourd_hui.month
+        for etudiant in page.object_list.prefetch_related(
+                'enrollments__session__course', 'enrollments__payments'):
+            dossiers = [
+                d for d in etudiant.enrollments.all()
+                if d.status == Enrollment.Status.ACTIVE
+                and (not course_id or str(d.session.course_id) == course_id)
+            ]
+            attendu = sum(
+                d.monthly_amount_due(annee_courante, mois_courant)
+                for d in dossiers
+            )
+            regle = sum(
+                p.amount for d in dossiers
+                for p in d.payments.all()
+                if p.status == Payment.Status.COMPLETED
+                and p.period_year == annee_courante
+                and p.period_month == mois_courant
+            )
+            reste = max(attendu - regle, 0)
+            if attendu <= 0:
+                statut = 'not_due'
+            elif reste <= 0:
+                statut = 'paye'
+            elif regle > 0:
+                statut = 'partiel'
+            else:
+                statut = 'impaye'
+            paiement_mois[etudiant.pk] = {
+                'attendu': attendu, 'paye': regle, 'reste': reste,
+                'statut': statut,
+            }
+
     annees = annee_academique.toutes_les_annees()
     return render(request, 'dashboard/secretaire/students.html', {
         'page': page,
         'query': query,
+        'paiement_vue': paiement_vue,
+        'paiement_mois': paiement_mois,
+        'mois_label': dict(MOIS)[timezone.localdate().month],
+        'annee_courante': timezone.localdate().year,
         'status_filter': status,
         'course_filter': course_id,
         'paiement_filter': paiement,

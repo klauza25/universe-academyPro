@@ -196,7 +196,6 @@ dashboard_urlpatterns = [
     path('comptabilite/clotures/nouvelle/', views_comptabilite.closure_create, name='closure-create'),
     path('comptabilite/paiement/', views_comptabilite.student_payment_create, name='payment-create'),
     path('comptabilite/paiement/mois/', views_comptabilite.student_payment_months, name='payment-months'),
-    path('comptabilite/paiement/etudiants/', views_comptabilite.payment_students, name='payment-students'),
     path('comptabilite/recu/<uuid:payment_id>/', views_comptabilite.payment_receipt, name='payment-receipt'),
     path('comptabilite/salaires-formateurs/', views.salaires_formateurs, name='trainer-salaries'),
 

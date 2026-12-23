@@ -1,5 +1,5 @@
 {% extends "dashboard/base_dashboard.html" %}
-{% load ui i18n %}
+{% load ui core_tags i18n %}
 
 {% block title %}{% translate "Étudiants" %} — {{ plateforme.nom }}{% endblock %}
 
@@ -30,7 +30,7 @@
 {% endif %}
 
 <section class="ua-card ua-card-pad mb-5">
-    <form method="get" class="grid grid-cols-1 md:grid-cols-7 gap-3 items-end">
+    <form method="get" class="grid grid-cols-1 md:grid-cols-8 gap-3 items-end">
         <div class="md:col-span-2">
             <label class="text-xs ua-muted block mb-1">{% translate "Recherche" %}</label>
             <input type="search" name="q" value="{{ query }}" placeholder="{% translate 'Nom, email, identifiant…' %}"
@@ -45,6 +45,13 @@
                 <option value="{{ course.id }}" {% if course_filter == course.id|stringformat:'s' %}selected{% endif %}>{{ course.title }}</option>
                 {% endfor %}
             </select>
+        </div>
+        <div>
+            <label class="text-xs ua-muted block mb-1">&nbsp;</label>
+            <button type="submit" name="paiement_vue" value="1"
+                    class="ua-btn {% if paiement_vue %}ua-btn-primary{% else %}ua-btn-light{% endif %} w-full justify-center">
+                {% icon "credit-card" %} {% translate "Paiement" %}
+            </button>
         </div>
         <div>
             <label class="text-xs ua-muted block mb-1">{% translate "Compte" %}</label>
@@ -72,7 +79,15 @@
     <div class="ua-table-wrap">
         <table class="ua-table">
             <thead>
-                <tr><th>{% translate "Identifiant" %}</th><th>{% translate "Étudiant" %}</th><th>{% translate "Contact" %}</th><th>{% translate "Formations" %}</th><th>{% translate "Compte" %}</th><th></th></tr>
+                <tr>
+                    <th>{% translate "Identifiant" %}</th>
+                    <th>{% translate "Étudiant" %}</th>
+                    {% if paiement_vue or paiement_filter %}<th class="text-center">{% translate "Paiement" %} {{ mois_label|capfirst }}</th>{% endif %}
+                    <th>{% translate "Contact" %}</th>
+                    <th>{% translate "Formations" %}</th>
+                    <th>{% translate "Compte" %}</th>
+                    <th></th>
+                </tr>
             </thead>
             <tbody>
                 {% for student in page %}
@@ -87,6 +102,30 @@
                             </div>
                         </div>
                     </td>
+                    {% if paiement_vue or paiement_filter %}
+                    <td class="text-center whitespace-nowrap">
+                        {% with info=paiement_mois|get_item:student.id %}
+                        {% if info.statut == 'paye' %}
+                        <span class="ua-badge ua-badge-green inline-flex items-center gap-1"
+                              title="{% blocktrans with m=mois_label a=annee_courante p=info.paye %}Payé pour {{ m }} {{ a }} : {{ p }} FCFA{% endblocktrans %}">
+                            {% icon "check-circle" css="h-4 w-4" %} {% translate "Payé" %}
+                        </span>
+                        {% elif info.statut == 'partiel' %}
+                        <span class="ua-badge ua-badge-amber inline-flex items-center gap-1"
+                              title="{% blocktrans with m=mois_label a=annee_courante p=info.paye r=info.reste %}Partiel pour {{ m }} {{ a }} : {{ p }} FCFA payés, {{ r }} FCFA restants{% endblocktrans %}">
+                            {% icon "clock" css="h-4 w-4" %} {% translate "Partiel" %}
+                        </span>
+                        {% elif info.statut == 'impaye' %}
+                        <span class="ua-badge ua-badge-rose inline-flex items-center gap-1"
+                              title="{% blocktrans with m=mois_label a=annee_courante d=info.attendu %}Non payé pour {{ m }} {{ a }} : {{ d }} FCFA attendus{% endblocktrans %}">
+                            {% icon "close" css="h-4 w-4" %} {% translate "Impayé" %}
+                        </span>
+                        {% else %}
+                        <span class="ua-muted text-xs">{% translate "Non concerné" %}</span>
+                        {% endif %}
+                        {% endwith %}
+                    </td>
+                    {% endif %}
                     <td>{% include "dashboard/_whatsapp.html" with phone=student.phone %}</td>
                     <td>
                         {% for enrollment in student.enrollments.all %}
@@ -100,7 +139,7 @@
                     <td><a href="{% url 'core:dashboard:student-detail' student.id %}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Ouvrir" %}</a></td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="6" class="ua-empty">{% translate "Aucun étudiant pour ces critères." %}</td></tr>
+                <tr><td colspan="{% if paiement_vue or paiement_filter %}7{% else %}6{% endif %}" class="ua-empty">{% translate "Aucun étudiant pour ces critères." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

@@ -238,6 +238,25 @@ class StudentManagementTests(SecretariatTestBase):
             1,
         )
 
+    def test_bouton_paiement_liste_actifs_et_statut_du_mois(self):
+        from django.utils import timezone
+        aujourd_hui = timezone.localdate()
+        Payment.objects.create(
+            enrollment=self.enrollment, amount=30000,
+            method=Payment.Method.CASH, status=Payment.Status.COMPLETED,
+            motif=Payment.Motif.MONTHLY,
+            period_year=aujourd_hui.year, period_month=aujourd_hui.month,
+            recorded_by=self.assistant,
+        )
+        url = reverse('core:dashboard:student-list')
+        page = self.client.get(f'{url}?paiement_vue=1')
+        self.assertEqual(page.status_code, 200)
+        self.assertTrue(page.context['paiement_vue'])
+        self.assertContains(page, 'name="paiement_vue"')
+        info = page.context['paiement_mois'].get(self.etudiant.pk)
+        self.assertIsNotNone(info)
+        self.assertEqual(info['statut'], 'paye')
+
     def test_student_list_filters_by_payment(self):
         from core.models import Payment
         url = reverse('core:dashboard:student-list')
