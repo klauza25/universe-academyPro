@@ -142,6 +142,7 @@
                         {% if row.state == 'paid' %}<span class="ua-badge ua-badge-green">{% translate "Payé" %}</span>
                         {% elif row.state == 'partial' %}<span class="ua-badge ua-badge-amber">{% translate "Partiel" %}</span>
                         {% elif row.state == 'unpaid' %}<span class="ua-badge ua-badge-rose">{% translate "Impayé" %}</span>
+                        {% elif row.state == 'avenir' %}<span class="ua-muted">{% translate "À venir" %}</span>
                         {% else %}<span class="ua-muted">{% translate "Non concerné" %}</span>{% endif %}
                     </td>
                     <td>
