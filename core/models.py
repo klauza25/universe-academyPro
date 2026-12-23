@@ -33,6 +33,11 @@ class RoleKey(models.TextChoices):
     ACCUEIL = 'ACCUEIL', _("Accueil / Contrôle")
 
 
+# Le directeur administratif et l'assistant administratif exercent les mêmes
+# attributions : les comptes reçoivent les deux rôles par défaut, sans fusion
+# des lignes de rôles (l'historique reste lisible).
+DIRECTION_ADMIN_ROLES = ('ASSISTANT_ADMIN', 'DIRECTION')
+
 # Postes fusionnés dans ASSISTANT_ADMIN. Les lignes restent en base pour que
 # l'historique (audit, paiements encaissés, demandes d'accès passées) garde son
 # sens ; ils ne sont plus attribuables nulle part et n'ont plus de menu.
@@ -810,6 +815,20 @@ class Enrollment(models.Model):
             starts_at=self.start_date,
             ends_at=self.ended_at,
         )
+
+    def mois_exigible(self, year, month, aujourd_hui=None):
+        """Un mois n'est exigible qu'une fois commencé (et passé le jour
+        anniversaire pour le mois en cours). Les mois à venir ne sont pas dus.
+        """
+        aujourd_hui = aujourd_hui or timezone.localdate()
+        cle = (int(year), int(month))
+        courant = (aujourd_hui.year, aujourd_hui.month)
+        if cle > courant:
+            return False
+        if cle == courant:
+            if not self.start_date or aujourd_hui.day < self.start_date.day:
+                return False
+        return True
 
     def monthly_amount_due(self, year, month):
         """Échéance d'un mois, avec remise répartie sur les mois concernés."""

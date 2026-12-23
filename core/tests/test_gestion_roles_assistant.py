@@ -164,6 +164,20 @@ class AssistantUserManagementTests(BusinessTestBase):
         self.assistant.refresh_from_db()
         self.assertFalse(self.assistant.has_role(RoleKey.RESPONSABLE_PEDAGOGIQUE))
 
+    def test_creation_assistant_administratif_attribue_les_deux_roles(self):
+        response = self.client_assistant.post(reverse(CREATE_URL), {
+            'first_name': 'Double', 'last_name': 'Role',
+            'email': 'double.role@test.local',
+            'role': RoleKey.ASSISTANT_ADMIN,
+            'password': 'DoubleRole123!',
+        })
+        self.assertEqual(response.status_code, 302)
+        cree = User.objects.get(email='double.role@test.local')
+        self.assertEqual(
+            set(cree.roles.values_list('key', flat=True)),
+            {RoleKey.ASSISTANT_ADMIN, RoleKey.DIRECTION},
+        )
+
     def test_other_roles_stay_outside_user_management(self):
         for user in (self.direction, self.peda, self.formateur, self.etudiant):
             with self.subTest(role=user.primary_role):

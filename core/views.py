@@ -26,6 +26,7 @@ from .models import (
     AccessEvent, Notification, AuditLog,
     ROLE_DASHBOARD_ROUTES, PRIVILEGED_ROLES, RoleKey, ELEVATED_ROLES,
     REQUESTABLE_ROLES, REQUESTABLE_ROLE_CHOICES, ROLES_DISSOUS,
+    DIRECTION_ADMIN_ROLES,
     STAFF_CHAT_ROLES,
     Permission, RolePermission, PERMISSION_LABELS,
     Visit, Prospect, ProspectFollowUp, Contact,
@@ -600,11 +601,17 @@ def user_create(request):
                 user.set_unusable_password()
             user.save()
 
-            role = Role.objects.get(key=role_key)
+            roles_a_attribuer = (
+                DIRECTION_ADMIN_ROLES if role_key in DIRECTION_ADMIN_ROLES
+                else (role_key,)
+            )
             with transaction.atomic():
-                UserRole.objects.create(
-                    user=user, role=role, assigned_by=request.user
-                )
+                for cle_role in roles_a_attribuer:
+                    UserRole.objects.create(
+                        user=user,
+                        role=Role.objects.get(key=cle_role),
+                        assigned_by=request.user,
+                    )
                 enrollment = None
                 if role_key == RoleKey.ETUDIANT:
                     group = form.cleaned_data['session']
@@ -1237,9 +1244,14 @@ def access_request_review(request, request_id):
             if not ar.user.internal_code:
                 ar.user.generate_internal_code(role_key)
             ar.user.save()
-            UserRole.objects.get_or_create(
-                user=ar.user, role=role, defaults={'assigned_by': request.user}
-            )
+            for cle_role in (
+                    DIRECTION_ADMIN_ROLES if role_key in DIRECTION_ADMIN_ROLES
+                    else (role_key,)):
+                UserRole.objects.get_or_create(
+                    user=ar.user,
+                    role=Role.objects.get(key=cle_role),
+                    defaults={'assigned_by': request.user},
+                )
 
             enrollment = None
             if role_key == RoleKey.ETUDIANT and group:
@@ -1679,7 +1691,7 @@ def secretaire_dashboard(request):
     return render(request, 'dashboard/secretaire/index.html', context)
 
 
-@role_required('ASSISTANT_ADMIN')
+@role_required('ASSISTANT_ADMIN', 'DIRECTION')
 def comptabilite_dashboard(request):
     today = timezone.localdate()
     from .views_comptabilite import accounts_with_balance
@@ -1885,13 +1897,9 @@ def etudiant_dashboard(request):
         if enrollment.status != Enrollment.Status.ACTIVE:
             continue
         for year, month in enrollment.billing_periods():
-            # Le mois civil en cours n'est exigible qu'à partir du jour
-            # anniversaire de l'inscription (ex: inscrit le 11 -> exigible a
-            # partir du 11 du mois). Tant que cette date n'est pas arrivee,
-            # il n'y a aucun reste a payer pour ce mois.
-            if (year, month) == (today.year, today.month):
-                if not enrollment.start_date or today.day < enrollment.start_date.day:
-                    continue
+            # Seuls les mois déjà exigibles entrent dans le reste à payer.
+            if not enrollment.mois_exigible(year, month, today):
+                continue
             due = enrollment.monthly_amount_due(year, month)
             if due <= 0:
                 continue

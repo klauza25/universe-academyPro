@@ -44,6 +44,7 @@ def student_list(request):
     query = (request.GET.get('q') or '').strip()
     status = request.GET.get('status') or ''
     course_id = request.GET.get('course') or ''
+    paiement = request.GET.get('paiement') or ''
     annee = annee_academique.depuis_la_requete(request)
     if query:
         students = students.filter(
@@ -59,6 +60,26 @@ def student_list(request):
         extra=(Q(enrollments__session__course_id=course_id) if course_id else None),
     )
 
+    if paiement in ('paye', 'non_paye', 'solde', 'reste'):
+        retenus = []
+        for etudiant in students.prefetch_related(
+                'enrollments__payments').order_by('last_name', 'first_name'):
+            dossiers = list(etudiant.enrollments.all())
+            a_paye = any(
+                p.status == Payment.Status.COMPLETED
+                for dossier in dossiers
+                for p in dossier.payments.all()
+            )
+            avec_reste = any(dossier.balance_due > 0 for dossier in dossiers)
+            if (
+                (paiement == 'paye' and a_paye)
+                or (paiement == 'non_paye' and not a_paye)
+                or (paiement == 'solde' and dossiers and not avec_reste)
+                or (paiement == 'reste' and avec_reste)
+            ):
+                retenus.append(etudiant.pk)
+        students = students.filter(pk__in=retenus)
+
     paginator = Paginator(students.order_by('last_name', 'first_name'), 20)
     page = paginator.get_page(request.GET.get('page', 1))
     annees = annee_academique.toutes_les_annees()
@@ -67,6 +88,13 @@ def student_list(request):
         'query': query,
         'status_filter': status,
         'course_filter': course_id,
+        'paiement_filter': paiement,
+        'paiement_choices': (
+            ('paye', _('Ayant payé (au moins un paiement)')),
+            ('non_paye', _('Sans aucun paiement')),
+            ('solde', _('Dossier soldé')),
+            ('reste', _('Reste à payer')),
+        ),
         'status_choices': AccountStatus.choices,
         'courses': Course.objects.filter(active=True),
         'annee_academique': annee,
@@ -209,10 +237,15 @@ def student_detail(request, student_id):
         for row in monthly_totals
     }
     monthly_tracking = []
+    aujourd_hui = timezone.localdate()
     for enrollment in enrollments:
         for month_number, month_label in MOIS:
+            planifie = enrollment.monthly_amount_due(
+                monthly_year, month_number) > 0
+            exigible = planifie and enrollment.mois_exigible(
+                monthly_year, month_number, aujourd_hui)
             expected = enrollment.monthly_amount_due(
-                monthly_year, month_number)
+                monthly_year, month_number) if exigible else 0
             paid = paid_by_month.get((enrollment.pk, month_number), 0)
             remaining = max(expected - paid, 0)
             monthly_tracking.append({
@@ -225,7 +258,8 @@ def student_detail(request, student_id):
                 'state': (
                     'paid' if expected and remaining == 0 else
                     'partial' if paid else
-                    'unpaid' if expected else 'not_due'
+                    'unpaid' if expected else
+                    'avenir' if planifie else 'not_due'
                 ),
             })
 
@@ -246,7 +280,9 @@ def student_detail(request, student_id):
         'documents': student.student_documents.all(),
         'total_due': total_due,
         'total_paid': total_paid,
-        'balance': sum(e.balance_due for e in enrollments),
+        # Le solde affiché ne retient que les mois déjà exigibles : un mois en
+        # cours ou à venir n'est pas un retard de paiement.
+        'balance': sum(row['remaining'] for row in monthly_tracking),
         'monthly_tracking': monthly_tracking,
         'monthly_year': monthly_year,
         'can_record_payment': (
@@ -391,7 +427,7 @@ def student_avatar(request, student_id):
     return redirect('core:dashboard:student-detail', student_id=etudiant.id)
 
 
-@business_write_required(*SECRETARIAT_ROLES)
+@role_required(*SECRETARIAT_ROLES)
 def enrollment_create(request):
     initial = {}
     student_id = request.GET.get('student')

@@ -6390,3 +6390,15 @@ msgstr "Permanently delete this group and its %(n)s enrollment(s)?"
 
 msgid "Synchronisation terminée le %(quand)s : %(resume)s"
 msgstr "Synchronization completed on %(quand)s: %(resume)s"
+
+msgid "Ayant payé (au moins un paiement)"
+msgstr "Paid (at least one payment)"
+
+msgid "Dossier soldé"
+msgstr "Fully paid"
+
+msgid "Sans aucun paiement"
+msgstr "No payment"
+
+msgid "À venir"
+msgstr ""

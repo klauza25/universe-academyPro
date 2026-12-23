@@ -193,7 +193,7 @@ class AdminTransversalAccessTests(BusinessTestBase):
         write_routes = (
             ('student-edit', [self.etudiant.id]),
             ('student-create', []),
-            ('enrollment-create', []),
+            # L'inscription au guichet est ouverte à l'administration.
             ('visit-create', []),
             ('prospect-create', []),
             ('module-create', []),
@@ -355,7 +355,7 @@ class ElevatedBusinessAccessTests(BusinessTestBase):
         cases = (
             ('student-create', []),
             ('student-edit', [self.etudiant.id]),
-            ('enrollment-create', []),
+            # L'inscription au guichet est ouverte à l'administration.
             ('visit-create', []),
             ('prospect-create', []),
             ('module-create', []),

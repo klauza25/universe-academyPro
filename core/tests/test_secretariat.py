@@ -238,6 +238,24 @@ class StudentManagementTests(SecretariatTestBase):
             1,
         )
 
+    def test_student_list_filters_by_payment(self):
+        from core.models import Payment
+        url = reverse('core:dashboard:student-list')
+        avant = list(self.client.get(
+            url + '?paiement=non_paye').context['page'].object_list)
+        self.assertIn(self.etudiant, avant)
+        Payment.objects.create(
+            enrollment=self.enrollment, amount=30000,
+            method=Payment.Method.CASH, status=Payment.Status.COMPLETED,
+            recorded_by=self.assistant,
+        )
+        payes = list(self.client.get(
+            url + '?paiement=paye').context['page'].object_list)
+        non_payes = list(self.client.get(
+            url + '?paiement=non_paye').context['page'].object_list)
+        self.assertIn(self.etudiant, payes)
+        self.assertNotIn(self.etudiant, non_payes)
+
     def test_student_detail_computes_totals(self):
         Payment.objects.create(
             enrollment=self.enrollment,
@@ -250,7 +268,31 @@ class StudentManagementTests(SecretariatTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['total_due'], 90000)
         self.assertEqual(response.context['total_paid'], 30000)
-        self.assertEqual(response.context['balance'], 60000)
+        # Le solde affiché ne retient que les mois déjà exigibles : les mois
+        # en cours avant le jour anniversaire et les mois à venir sont exclus.
+        self.assertEqual(
+            response.context['balance'],
+            sum(row['remaining']
+                for row in response.context['monthly_tracking']),
+        )
+        self.assertFalse(any(
+            row['state'] == 'avenir' and row['remaining'] > 0
+            for row in response.context['monthly_tracking']
+        ))
+
+    def test_solde_restant_ignore_mois_en_cours_non_entiere(self):
+        # Inscription dont le jour anniversaire tombe après aujourd'hui :
+        # aucun mois n'est encore exigible, donc solde 0 et aucune ligne « Impayé ».
+        self.enrollment.start_date = self.today.replace(
+            day=min(self.today.day + 1, 28))
+        self.enrollment.save(update_fields=['start_date'])
+        response = self.client.get(
+            reverse('core:dashboard:student-detail', args=[self.etudiant.pk]))
+        self.assertEqual(response.context['balance'], 0)
+        self.assertFalse(any(
+            row['state'] in ('unpaid', 'partial')
+            for row in response.context['monthly_tracking']
+        ))
 
     def test_student_detail_shows_monthly_amount_paid_and_remaining(self):
         Payment.objects.create(
