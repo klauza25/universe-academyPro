@@ -56,7 +56,7 @@
         <div>
             <label class="text-xs ua-muted block mb-1">{% translate "Compte" %}</label>
             <select name="status" class="w-full px-3 py-2 rounded-xl border" style="border-color:#e6e7f5;">
-                <option value="">{% translate "Tous" %}</option>
+                <option value="all" {% if not status_filter %}selected{% endif %}>{% translate "Tous" %}</option>
                 {% for value, label in status_choices %}
                 <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
@@ -105,7 +105,12 @@
                     {% if paiement_vue or paiement_filter %}
                     <td class="text-center whitespace-nowrap">
                         {% with info=paiement_mois|get_item:student.id %}
-                        {% if info.statut == 'paye' %}
+                        {% if info.statut == 'pause' %}
+                        <span class="ua-badge ua-badge-slate inline-flex items-center gap-1"
+                              title="{% blocktrans with m=info.pause.get_reason_display %}Paiements en pause : {{ m }}{% endblocktrans %}">
+                            {% icon "clock" css="h-4 w-4" %} {% translate "En pause" %}
+                        </span>
+                        {% elif info.statut == 'paye' %}
                         <span class="ua-badge ua-badge-green inline-flex items-center gap-1"
                               title="{% blocktrans with m=mois_label a=annee_courante p=info.paye %}Payé pour {{ m }} {{ a }} : {{ p }} FCFA{% endblocktrans %}">
                             {% icon "check-circle" css="h-4 w-4" %} {% translate "Payé" %}

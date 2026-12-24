@@ -72,8 +72,6 @@
 
         <div class="grid">
             <div><span>{% translate "Total payé" %}</span>{{ enrollment.total_paid }} {{ plateforme.devise }}</div>
-            <div><span>{% translate "Reste à payer" %}</span>{{ enrollment.balance_due }} {{ plateforme.devise }}</div>
-            <div><span>{% translate "Statut du dossier" %}</span>{{ enrollment.payment_state }}</div>
         </div>
 
         {% if payment.note %}
@@ -81,7 +79,7 @@
         {% endif %}
 
         <div class="foot">
-            {% blocktrans with d=printed_at|date:"d/m/Y à H:i" %}Reçu imprimé le {{ d }}. Ce reçu atteste uniquement du paiement enregistré ci-dessus, et non du règlement total du dossier lorsque le solde restant est supérieur à zéro.{% endblocktrans %}
+            {% blocktrans with d=printed_at|date:"d/m/Y à H:i" %}Reçu imprimé le {{ d }}. Ce reçu atteste du paiement enregistré ci-dessus.{% endblocktrans %}
         </div>
     </div>
 

@@ -238,6 +238,53 @@ class StudentManagementTests(SecretariatTestBase):
             1,
         )
 
+    def test_mise_en_pause_et_reprise_des_paiements(self):
+        from core.models import PaymentPause
+        self.client_assistant = self.client_for(self.secretaire)
+        url_pause = reverse('core:dashboard:payment-pause',
+                            args=[self.enrollment.pk])
+        url_reprise = reverse('core:dashboard:payment-resume',
+                              args=[self.enrollment.pk])
+        avant = self.enrollment.monthly_amount_due(
+            self.today.year, self.today.month)
+        self.assertGreater(avant, 0)
+
+        response = self.client_assistant.post(
+            url_pause, {'reason': PaymentPause.Motif.MALADIE,
+                        'note': 'Absence maladie'})
+        self.assertEqual(response.status_code, 302)
+        self.enrollment.refresh_from_db()
+        self.assertTrue(self.enrollment.en_pause)
+        self.assertEqual(self.enrollment.monthly_amount_due(
+            self.today.year, self.today.month), 0)
+        self.assertTrue(self.client_assistant.get(
+            reverse('core:dashboard:student-detail', args=[self.etudiant.pk])
+        ).context['pause_par_dossier'][self.enrollment.pk])
+
+        response = self.client_assistant.post(url_reprise)
+        self.assertEqual(response.status_code, 302)
+        self.enrollment.refresh_from_db()
+        self.assertFalse(self.enrollment.en_pause)
+        self.assertEqual(self.enrollment.monthly_amount_due(
+            self.today.year, self.today.month), avant)
+
+    def test_liste_etudiants_actifs_par_defaut(self):
+        from core.models import AccountStatus
+        self.etudiant.account_status = AccountStatus.SUSPENDED
+        self.etudiant.save(update_fields=['account_status'])
+        url = reverse('core:dashboard:student-list')
+        defaut = self.client.get(url)
+        self.assertEqual(defaut.context['status_filter'], AccountStatus.ACTIVE)
+        self.assertNotIn(
+            self.etudiant.pk,
+            [s.pk for s in defaut.context['page'].object_list],
+        )
+        tous = self.client.get(f'{url}?status=all')
+        self.assertIn(
+            self.etudiant.pk,
+            [s.pk for s in tous.context['page'].object_list],
+        )
+
     def test_bouton_paiement_liste_actifs_et_statut_du_mois(self):
         from django.utils import timezone
         aujourd_hui = timezone.localdate()

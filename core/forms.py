@@ -984,7 +984,7 @@ class NewEnrollmentForm(PlaceholderMixin, forms.Form):
         start_date = cleaned.get('start_date')
         monthly_tariff = None
         if session:
-            monthly_tariff = session.course.monthly_fee_amount
+            monthly_tariff = session.effective_monthly_fee
         if tariff in (None, '') and session:
             if monthly_tariff is None:
                 tariff = session.course.fee_amount
@@ -1142,7 +1142,7 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
         model = CourseSession
         fields = [
             'name', 'course', 'starts_at', 'ends_at', 'schedule', 'capacity',
-            'status', 'formateurs',
+            'monthly_fee_amount', 'status', 'formateurs',
         ]
         labels = {
             'name': _("Nom du groupe"),
@@ -1151,6 +1151,7 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
             'ends_at': _("Date de fin"),
             'schedule': _("Horaires"),
             'capacity': _("Capacité"),
+            'monthly_fee_amount': _("Montant à payer par mois (FCFA)"),
             'status': _("Statut"),
             'formateurs': _("Formateurs"),
         }
@@ -1167,6 +1168,9 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
             'schedule': forms.TextInput(
                 attrs={'class': INPUT_CLASS, 'placeholder': _('Ex: Lun-Ven 13h-15h')}),
             'capacity': forms.NumberInput(attrs={'class': INPUT_CLASS, 'min': 1}),
+            'monthly_fee_amount': forms.NumberInput(
+                attrs={'class': INPUT_CLASS, 'min': 0, 'step': 500,
+                       'placeholder': _('Ex. 20 000')}),
             'status': forms.Select(attrs={'class': INPUT_CLASS}),
             'formateurs': forms.SelectMultiple(attrs={'class': INPUT_CLASS, 'size': 6}),
         }

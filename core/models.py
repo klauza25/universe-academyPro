@@ -1,6 +1,7 @@
 import uuid
 import os
 from django.db import models, transaction
+from django.db.models import Q
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.core.validators import (
@@ -693,6 +694,12 @@ class CourseSession(models.Model):
         help_text=_("Ex: Lun-Ven 13h-15h")
     )
     capacity = models.PositiveIntegerField(default=30)
+    monthly_fee_amount = models.PositiveIntegerField(
+        null=True, blank=True,
+        verbose_name=_("Montant à payer par mois (FCFA)"),
+        help_text=_("Mensualité propre à ce groupe ; peut varier d'une formation à l'autre."),
+        validators=[MinValueValidator(0)],
+    )
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.PLANNED
     )
@@ -715,6 +722,13 @@ class CourseSession(models.Model):
     @property
     def display_name(self):
         return self.name or self.course.title
+
+    @property
+    def effective_monthly_fee(self):
+        """Mensualité du groupe, sinon celle du catalogue de la formation."""
+        if self.monthly_fee_amount is not None:
+            return self.monthly_fee_amount
+        return self.course.monthly_fee_amount
 
     def billing_periods(self, starts_at=None, ends_at=None):
         # L'import garde les paiements déjà encaissés avant novembre 2026, mais
@@ -816,9 +830,39 @@ class Enrollment(models.Model):
             ends_at=self.ended_at,
         )
 
+    def pause_active(self, date=None):
+        """Mise en pause en cours à une date donnée (maladie, absence…)."""
+        date = date or timezone.localdate()
+        # ended_at est la date de reprise (borne exclusive).
+        return self.payment_pauses.filter(
+            started_at__lte=date
+        ).filter(
+            Q(ended_at__isnull=True) | Q(ended_at__gt=date)
+        ).order_by('-started_at').first()
+
+    @property
+    def en_pause(self):
+        return self.pause_active() is not None
+
+    def est_en_pause(self, year, month):
+        """Vrai si une pause couvre encore le mois demandé (même commencée
+        en cours de mois, ou encore ouverte). Une pause reprise avant la fin
+        du mois rend le mois exigible à nouveau.
+        """
+        import calendar
+
+        aujourd_hui = timezone.localdate()
+        annee, numero = int(year), int(month)
+        debut = aujourd_hui.replace(year=annee, month=numero, day=1)
+        fin = debut.replace(day=calendar.monthrange(annee, numero)[1])
+        jour = min(fin, aujourd_hui)
+        if jour < debut:
+            return False
+        return self.pause_active(jour) is not None
+
     def mois_exigible(self, year, month, aujourd_hui=None):
         """Un mois n'est exigible qu'une fois commencé (et passé le jour
-        anniversaire pour le mois en cours). Les mois à venir ne sont pas dus.
+        anniversaire pour le mois en cours), hors période de pause.
         """
         aujourd_hui = aujourd_hui or timezone.localdate()
         cle = (int(year), int(month))
@@ -828,10 +872,12 @@ class Enrollment(models.Model):
         if cle == courant:
             if not self.start_date or aujourd_hui.day < self.start_date.day:
                 return False
-        return True
+        return not self.est_en_pause(year, month)
 
     def monthly_amount_due(self, year, month):
         """Échéance d'un mois, avec remise répartie sur les mois concernés."""
+        if self.est_en_pause(year, month):
+            return 0
         periods = self.billing_periods()
         period = (int(year), int(month))
         if period not in periods:
@@ -910,6 +956,43 @@ class Enrollment(models.Model):
         if update_fields is not None and changed_fields:
             kwargs['update_fields'] = changed_fields
         super().save(*args, **kwargs)
+
+
+class PaymentPause(models.Model):
+    """Suspension temporaire des échéances d'un dossier (maladie, absence…).
+
+    Aucun paiement déjà encaissé n'est effacé : seules les échéances des mois
+    couverts par la pause sont mises en pose, puis reprises à la demande.
+    """
+
+    class Motif(models.TextChoices):
+        MALADIE = 'MALADIE', _("Maladie")
+        ABSENCE = 'ABSENCE', _("Absence prolongée")
+        CONGE = 'CONGE', _("Congé")
+        AUTRE = 'AUTRE', _("Autre motif")
+
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.CASCADE, related_name='payment_pauses'
+    )
+    started_at = models.DateField(default=timezone.localdate)
+    ended_at = models.DateField(null=True, blank=True)
+    reason = models.CharField(
+        max_length=20, choices=Motif.choices, default=Motif.MALADIE
+    )
+    note = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='created_payment_pauses',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    resumed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'payment_pauses'
+        ordering = ['-started_at']
+
+    def __str__(self):
+        return f'{self.enrollment} — {self.get_reason_display()}'
 
 
 class Attendance(models.Model):

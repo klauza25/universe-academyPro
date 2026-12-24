@@ -9,8 +9,10 @@ from django.db.models import Q, Sum
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.http import require_POST
 
 from . import annee_academique
 from .decorators import business_write_required, enrollment_validation_required, role_required
@@ -20,8 +22,9 @@ from .forms import (
     StudentGroupForm, StudentForm,
 )
 from .models import (
-    Course, CourseSession, Enrollment, Payment, Role, StudentDocument, User,
-    UserRole, AccountStatus, Prospect, RoleKey, AuditLog, MOIS,
+    Course, CourseSession, Enrollment, Payment, PaymentPause, Role,
+    StudentDocument, User, UserRole, AccountStatus, Prospect, RoleKey, AuditLog,
+    MOIS,
 )
 from .utils import log_audit
 from .views_profile import changer_avatar
@@ -42,7 +45,9 @@ def student_list(request):
     """
     students = _students_queryset().prefetch_related('roles')
     query = (request.GET.get('q') or '').strip()
-    status = request.GET.get('status') or ''
+    status = (request.GET.get('status') or AccountStatus.ACTIVE).strip()
+    if status == 'all':
+        status = ''
     course_id = request.GET.get('course') or ''
     paiement = request.GET.get('paiement') or ''
     paiement_vue = request.GET.get('paiement_vue') == '1'
@@ -116,7 +121,13 @@ def student_list(request):
                 and p.period_month == mois_courant
             )
             reste = max(attendu - regle, 0)
-            if attendu <= 0:
+            pause = next(
+                (d.pause_active() for d in dossiers if d.pause_active()),
+                None,
+            )
+            if pause:
+                statut = 'pause'
+            elif attendu <= 0:
                 statut = 'not_due'
             elif reste <= 0:
                 statut = 'paye'
@@ -126,7 +137,7 @@ def student_list(request):
                 statut = 'impaye'
             paiement_mois[etudiant.pk] = {
                 'attendu': attendu, 'paye': regle, 'reste': reste,
-                'statut': statut,
+                'statut': statut, 'pause': pause,
             }
 
     annees = annee_academique.toutes_les_annees()
@@ -307,7 +318,8 @@ def student_detail(request, student_id):
                 'paid': paid,
                 'remaining': remaining,
                 'state': (
-                    'paid' if expected and remaining == 0 else
+                    'pause' if enrollment.est_en_pause(monthly_year, month_number)
+                    else 'paid' if expected and remaining == 0 else
                     'partial' if paid else
                     'unpaid' if expected else
                     'avenir' if planifie else 'not_due'
@@ -335,6 +347,10 @@ def student_detail(request, student_id):
         # cours ou à venir n'est pas un retard de paiement.
         'balance': sum(row['remaining'] for row in monthly_tracking),
         'monthly_tracking': monthly_tracking,
+        'pause_par_dossier': {
+            e.pk: e.pause_active() for e in enrollments
+        },
+        'aujourd_hui': aujourd_hui,
         'monthly_year': monthly_year,
         'can_record_payment': (
             request.user.is_elevated
@@ -403,7 +419,7 @@ def student_add_group(request, student_id):
         defaults={
             'status': Enrollment.Status.ACTIVE,
             'start_date': session.starts_at,
-            'monthly_tariff_amount': session.course.monthly_fee_amount,
+            'monthly_tariff_amount': session.effective_monthly_fee,
             'tariff_amount': session.course.fee_amount,
             'discount_amount': 0,
             'net_amount': session.course.fee_amount,
@@ -579,6 +595,69 @@ def enrollment_validate(request, enrollment_id):
 
 
 @role_required(*SECRETARIAT_ROLES, 'ASSISTANT_ADMIN', 'RESP_PEDA')
+@role_required(*SECRETARIAT_ROLES)
+@require_POST
+def payment_pause(request, enrollment_id):
+    """Met les échéances d'un dossier en pose (ex. maladie)."""
+    enrollment = get_object_or_404(
+        Enrollment.objects.select_related('student', 'session__course'),
+        id=enrollment_id,
+    )
+    raison = (request.POST.get('reason') or '').strip()
+    if raison not in PaymentPause.Motif.values:
+        raison = PaymentPause.Motif.AUTRE
+    note = (request.POST.get('note') or '').strip()[:500]
+    debut = parse_date(request.POST.get('started_at') or '') or timezone.localdate()
+
+    avec = enrollment.pause_active()
+    with transaction.atomic():
+        if avec:
+            avec.ended_at = max(debut, avec.started_at)
+            avec.resumed_at = timezone.now()
+            avec.save(update_fields=['ended_at', 'resumed_at'])
+        pause = PaymentPause.objects.create(
+            enrollment=enrollment, started_at=debut, reason=raison,
+            note=note, created_by=request.user,
+        )
+    log_audit(
+        request, 'PAYMENT_PAUSE', 'Enrollment', str(enrollment.id),
+        after={'reason': raison, 'started_at': debut.isoformat(),
+               'note': note},
+    )
+    messages.success(
+        request,
+        _("Paiements mis en pause pour %(nom)s (%(motif)s).")
+        % {'nom': enrollment.student.display_label,
+           'motif': pause.get_reason_display()},
+    )
+    return redirect('core:dashboard:student-detail', student_id=enrollment.student_id)
+
+
+@role_required(*SECRETARIAT_ROLES)
+@require_POST
+def payment_resume(request, enrollment_id):
+    """Reprend les échéances d'un dossier mis en pause."""
+    enrollment = get_object_or_404(
+        Enrollment.objects.select_related('student'), id=enrollment_id
+    )
+    pause = enrollment.pause_active()
+    if pause:
+        aujourd_hui = timezone.localdate()
+        pause.ended_at = max(aujourd_hui, pause.started_at)
+        pause.resumed_at = timezone.now()
+        pause.save(update_fields=['ended_at', 'resumed_at'])
+        log_audit(
+            request, 'PAYMENT_RESUME', 'Enrollment', str(enrollment.id),
+            after={'reason': pause.reason, 'ended_at': pause.ended_at.isoformat()},
+        )
+        messages.success(
+            request,
+            _("Paiements repris pour %(nom)s.")
+            % {'nom': enrollment.student.display_label},
+        )
+    return redirect('core:dashboard:student-detail', student_id=enrollment.student_id)
+
+
 def enrollment_detail(request, enrollment_id):
     enrollment = get_object_or_404(
         Enrollment.objects.select_related('student', 'session__course'),

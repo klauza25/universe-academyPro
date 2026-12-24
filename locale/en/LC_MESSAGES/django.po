@@ -1377,17 +1377,6 @@ msgstr "Financial status"
 msgid "Reste à payer"
 msgstr "Balance due"
 
-msgid "Statut du dossier"
-msgstr "Record status"
-
-msgid ""
-"Reçu imprimé le %(d)s. Ce reçu atteste uniquement du paiement enregistré ci-"
-"dessus, et non du règlement total du dossier lorsque le solde restant est "
-"supérieur à zéro."
-msgstr ""
-"Receipt printed on %(d)s. This receipt only attests to the payment recorded "
-"above, not to the full settlement of the record while a balance remains."
-
 msgid "Imprimer / PDF"
 msgstr "Print / PDF"
 
@@ -6403,21 +6392,6 @@ msgstr "No payment"
 msgid "À venir"
 msgstr ""
 
-msgid "Toutes les formations"
-msgstr "All formations"
-
-msgid "étudiant(s)"
-msgstr "student(s)"
-
-msgid "Aucun étudiant actif pour ces critères."
-msgstr "No active students for these criteria."
-
-msgid "Encaisser une mensualité"
-msgstr "Collect a monthly fee"
-
-msgid "Nom, code, email…"
-msgstr ""
-
 msgid "Non payé pour %(m)s %(a)s : %(d)s FCFA attendus"
 msgstr "Unpaid for %(m)s %(a)s: %(d)s FCFA expected"
 
@@ -6427,8 +6401,74 @@ msgstr "Partial for %(m)s %(a)s: %(p)s FCFA paid, %(r)s FCFA remaining"
 msgid "Payé pour %(m)s %(a)s : %(p)s FCFA"
 msgstr "Paid for %(m)s %(a)s: %(p)s FCFA"
 
-msgid "Statut du mois"
-msgstr "Current month status"
+msgid "Ex. 20 000"
+msgstr ""
 
-msgid "Étudiants actifs et règlement du mois en cours."
-msgstr "Active students and current month payment status."
+msgid "Indiquez un montant en chiffres (FCFA)."
+msgstr "Enter an amount in figures (FCFA)."
+
+msgid "Le montant doit être compris entre 0 et 1 000 000 FCFA."
+msgstr "Amount must be between 0 and 1,000,000 FCFA."
+
+msgid "Mensualité propre à ce groupe ; peut varier d'une formation à l'autre."
+msgstr ""
+
+msgid "Montant / mois"
+msgstr "Amount / month"
+
+msgid "Montant mensuel en FCFA"
+msgstr "Monthly amount in FCFA"
+
+msgid "Montant mis à jour : %(montant)s FCFA par mois pour %(formation)s."
+msgstr "Amount updated: %(montant)s FCFA per month for %(formation)s."
+
+msgid "Montant à payer par mois (FCFA)"
+msgstr "Monthly payment (FCFA)"
+
+msgid ""
+"Reçu imprimé le %(d)s. Ce reçu atteste du paiement enregistré ci-dessus."
+msgstr ""
+"Receipt printed on %(d)s. This receipt attests to the payment recorded "
+"above."
+
+msgid "à renseigner"
+msgstr "to fill in"
+
+msgid "Absence prolongée"
+msgstr "Extended absence"
+
+msgid "Autre motif"
+msgstr "Other reason"
+
+msgid "Congé"
+msgstr "Leave"
+
+msgid "Depuis le"
+msgstr "Since"
+
+msgid "En pause"
+msgstr "Paused"
+
+msgid "Maladie"
+msgstr "Illness"
+
+msgid "Mettre en pause"
+msgstr "Pause"
+
+msgid "Mettre les paiements en pause"
+msgstr "Pause payments"
+
+msgid "Paiements en pause"
+msgstr "Payments paused"
+
+msgid "Paiements en pause : %(m)s"
+msgstr "Payments paused: %(m)s"
+
+msgid "Paiements mis en pause pour %(nom)s (%(motif)s)."
+msgstr "Payments paused for %(nom)s (%(motif)s)."
+
+msgid "Paiements repris pour %(nom)s."
+msgstr "Payments resumed for %(nom)s."
+
+msgid "Reprendre les paiements"
+msgstr "Resume payments"

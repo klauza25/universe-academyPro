@@ -1,5 +1,5 @@
 {% extends "dashboard/base_dashboard.html" %}
-{% load ui i18n %}
+{% load ui core_tags i18n %}
 
 {% block title %}{% blocktrans with n=student.get_full_name|default:student.email %}{{ n }} — Étudiant{% endblocktrans %}{% endblock %}
 
@@ -91,6 +91,54 @@
                 </tbody>
             </table>
         </div>
+        {% if not is_elevated %}
+        <div class="mt-4 space-y-2">
+            {% for enrollment in enrollments %}
+            {% with pause=pause_par_dossier|get_item:enrollment.id %}
+            {% if pause %}
+            <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                    <strong>{% translate "Paiements en pause" %}</strong> — {{ enrollment.session.display_name }}
+                    · {{ pause.get_reason_display }}
+                    {% if pause.started_at %}{% blocktrans with d=pause.started_at|date:"d/m/Y" %}depuis le {{ d }}{% endblocktrans %}{% endif %}
+                    {% if pause.note %} · {{ pause.note }}{% endif %}
+                </div>
+                <form method="post" action="{% url 'core:dashboard:payment-resume' enrollment.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="ua-btn ua-btn-primary ua-btn-sm">{% icon "check-circle" %} {% translate "Reprendre les paiements" %}</button>
+                </form>
+            </div>
+            {% else %}
+            <details class="rounded-xl border border-[#e6e7f5] p-3 text-xs">
+                <summary class="cursor-pointer font-semibold ua-muted">{% translate "Mettre les paiements en pause" %} — {{ enrollment.session.display_name }}</summary>
+                <form method="post" action="{% url 'core:dashboard:payment-pause' enrollment.id %}" class="mt-3 flex flex-wrap items-end gap-2">
+                    {% csrf_token %}
+                    <div>
+                        <label class="block ua-muted mb-1">{% translate "Motif" %}</label>
+                        <select name="reason" class="px-2 py-1 rounded-lg border" style="border-color:#e6e7f5;">
+                            <option value="MALADIE">{% translate "Maladie" %}</option>
+                            <option value="ABSENCE">{% translate "Absence prolongée" %}</option>
+                            <option value="CONGE">{% translate "Congé" %}</option>
+                            <option value="AUTRE">{% translate "Autre motif" %}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block ua-muted mb-1">{% translate "Depuis le" %}</label>
+                        <input type="date" name="started_at" value="{{ aujourd_hui|date:'Y-m-d' }}" class="px-2 py-1 rounded-lg border" style="border-color:#e6e7f5;">
+                    </div>
+                    <div class="flex-1 min-w-[140px]">
+                        <label class="block ua-muted mb-1">{% translate "Note" %}</label>
+                        <input type="text" name="note" maxlength="500" class="w-full px-2 py-1 rounded-lg border" style="border-color:#e6e7f5;">
+                    </div>
+                    <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Mettre en pause" %}</button>
+                </form>
+            </details>
+            {% endif %}
+            {% endwith %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
         {% if can_add_group %}
         <div class="mt-5 pt-4" style="border-top:1px solid var(--ua-line);">
             <h3 class="text-sm font-semibold mb-1">{% translate "Ajouter un groupe" %}</h3>
@@ -142,6 +190,7 @@
                         {% if row.state == 'paid' %}<span class="ua-badge ua-badge-green">{% translate "Payé" %}</span>
                         {% elif row.state == 'partial' %}<span class="ua-badge ua-badge-amber">{% translate "Partiel" %}</span>
                         {% elif row.state == 'unpaid' %}<span class="ua-badge ua-badge-rose">{% translate "Impayé" %}</span>
+                        {% elif row.state == 'pause' %}<span class="ua-badge ua-badge-slate">{% translate "En pause" %}</span>
                         {% elif row.state == 'avenir' %}<span class="ua-muted">{% translate "À venir" %}</span>
                         {% else %}<span class="ua-muted">{% translate "Non concerné" %}</span>{% endif %}
                     </td>

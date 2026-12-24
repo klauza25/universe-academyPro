@@ -920,6 +920,10 @@ class StudentPaymentTests(AccountingTestBase):
         self.assertEqual(payment.recorded_by, self.assistant)
         self.assertIsNotNone(payment.transaction)
         self.assertEqual(payment.transaction.tx_type, CashTransaction.Type.IN)
+        recu = self.client.get(
+            reverse('core:dashboard:payment-receipt', args=[payment.pk]))
+        self.assertNotContains(recu, 'Reste à payer')
+        self.assertNotContains(recu, 'Statut du dossier')
         self.assertEqual(payment.transaction.amount, 30000)
         self.assertEqual(payment.transaction.account, self.cash)
         self.assertEqual(payment.transaction.status,

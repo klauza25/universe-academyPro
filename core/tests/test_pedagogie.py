@@ -929,6 +929,25 @@ class CourseSessionGroupTests(PedagogyTestBase):
         payload.update(overrides)
         return payload
 
+    def test_assistant_peut_renseigner_le_montant_mensuel_du_groupe(self):
+        from core.models import Enrollment
+        dossier, _ = Enrollment.objects.get_or_create(
+            student=self.etudiant, session=self.session,
+            defaults={'status': Enrollment.Status.ACTIVE,
+                      'start_date': self.today},
+        )
+        response = self.client_for(self.secretaire).post(
+            reverse('core:dashboard:course-session-tarif',
+                    args=[self.session.id]),
+            {'monthly_fee_amount': '20000'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.session.refresh_from_db()
+        dossier.refresh_from_db()
+        self.assertEqual(self.session.monthly_fee_amount, 20000)
+        self.assertEqual(dossier.monthly_tariff_amount, 20000)
+        self.assertEqual(dossier.net_amount, 20000 * self.course.duration_months)
+
     def test_resp_peda_and_direction_can_create_group(self):
         for user in (self.peda, self.direction):
             with self.subTest(role=user.primary_role):

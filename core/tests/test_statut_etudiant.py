@@ -132,7 +132,8 @@ class ComptesSortisDesClasseursTests(BusinessTestBase):
     def test_le_compte_en_attente_garde_inscription_et_paiements(self):
         call_command('mettre_en_attente', '--ecrire', stdout=silence())
         self.client = self.client_for(self.secretaire)
-        response = self.client.get(reverse('core:dashboard:student-list'))
+        response = self.client.get(
+            reverse('core:dashboard:student-list') + '?status=all')
         self.assertIn(self.importe, list(response.context['page'].object_list))
         self.assertEqual(Payment.objects.filter(enrollment=self.dossier).count(), 1)
         self.assertEqual(Enrollment.objects.filter(student=self.importe).count(), 1)

@@ -619,6 +619,7 @@ def user_create(request):
                         student=user, session=group,
                         status=Enrollment.Status.ACTIVE,
                         start_date=timezone.localdate(),
+                        monthly_tariff_amount=group.effective_monthly_fee,
                         tariff_amount=group.course.fee_amount,
                         net_amount=group.course.fee_amount,
                         registered_by=request.user,
@@ -1260,6 +1261,7 @@ def access_request_review(request, request_id):
                     defaults={
                         'status': Enrollment.Status.ACTIVE,
                         'start_date': timezone.localdate(),
+                        'monthly_tariff_amount': group.effective_monthly_fee,
                         'tariff_amount': group.course.fee_amount,
                         'net_amount': group.course.fee_amount,
                         'registered_by': request.user,

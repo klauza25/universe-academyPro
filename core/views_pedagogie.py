@@ -517,6 +517,60 @@ def course_session_delete(request, session_id):
 # Présences : feuille par groupe et par date, historique
 # ---------------------------------------------------------------------------
 
+@role_required(*GROUP_MANAGE_ROLES)
+@require_POST
+def course_session_tarif(request, session_id):
+    """Renseigne ou corrige le montant mensuel à payer pour un groupe.
+
+    Le montant est propre au groupe et peut varier d'une formation à l'autre
+    (ex. Anglais 25 000 F, Bureautique 20 000 F). Il est figé sur les
+    inscriptions actives du groupe pour que les échéances suivent le tarif
+    affiché, sans réécrire les paiements déjà encaissés.
+    """
+    session = get_object_or_404(
+        CourseSession.objects.select_related('course'), id=session_id
+    )
+    brut = (request.POST.get('monthly_fee_amount') or '').strip()
+    if not brut:
+        montant = None
+    else:
+        try:
+            montant = int(brut.replace(' ', ''))
+        except ValueError:
+            messages.error(
+                request, _("Indiquez un montant en chiffres (FCFA)."))
+            return redirect('core:dashboard:course-sessions')
+        if montant < 0 or montant > 1000000:
+            messages.error(
+                request, _("Le montant doit être compris entre 0 et 1 000 000 FCFA."))
+            return redirect('core:dashboard:course-sessions')
+
+    avant = session.monthly_fee_amount
+    with transaction.atomic():
+        session.monthly_fee_amount = montant
+        session.save(update_fields=['monthly_fee_amount'])
+        duree = max(session.course.duration_months or 1, 1)
+        Enrollment.objects.filter(
+            session=session, status=Enrollment.Status.ACTIVE
+        ).update(
+            monthly_tariff_amount=montant,
+            tariff_amount=(montant or 0) * duree,
+            net_amount=(montant or 0) * duree,
+        )
+    log_audit(
+        request, 'COURSE_SESSION_TARIF', 'CourseSession', str(session.id),
+        before={'monthly_fee_amount': avant},
+        after={'monthly_fee_amount': montant, 'formation': session.course.title},
+    )
+    messages.success(
+        request,
+        _("Montant mis à jour : %(montant)s FCFA par mois pour %(formation)s.")
+        % {'montant': montant if montant is not None else 0,
+           'formation': session.course.title},
+    )
+    return redirect('core:dashboard:course-sessions')
+
+
 @role_required(*PEDAGOGY_ROLES)
 def group_attendance(request, session_id):
     """Feuille de présence simplifiée : un groupe, une date, aucun planning."""

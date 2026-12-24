@@ -141,6 +141,8 @@ dashboard_urlpatterns = [
     path('secretaire/inscriptions/<uuid:enrollment_id>/', views_secretariat.enrollment_detail, name='enrollment-detail'),
     path('secretaire/inscriptions/<uuid:enrollment_id>/modifier/', views_secretariat.enrollment_edit, name='enrollment-edit'),
     path('secretaire/inscriptions/<uuid:enrollment_id>/valider/', views_secretariat.enrollment_validate, name='enrollment-validate'),
+    path('secretaire/inscriptions/<uuid:enrollment_id>/pause/', views_secretariat.payment_pause, name='payment-pause'),
+    path('secretaire/inscriptions/<uuid:enrollment_id>/reprendre/', views_secretariat.payment_resume, name='payment-resume'),
 
     # Pédagogie --------------------------------------------------------------
     path('pedagogie/programmes/', views_pedagogie.program_list, name='programs'),
@@ -164,6 +166,7 @@ dashboard_urlpatterns = [
     path('pedagogie/groupes/<uuid:session_id>/modifier/', views_pedagogie.course_session_edit, name='course-session-edit'),
     path('pedagogie/groupes/<uuid:session_id>/archiver/', views_pedagogie.course_session_archive, name='course-session-archive'),
     path('pedagogie/groupes/<uuid:session_id>/supprimer/', views_pedagogie.course_session_delete, name='course-session-delete'),
+    path('pedagogie/groupes/<uuid:session_id>/tarif/', views_pedagogie.course_session_tarif, name='course-session-tarif'),
     path('pedagogie/groupes/<uuid:session_id>/presences/', views_pedagogie.group_attendance, name='group-attendance'),
     path('pedagogie/cahier-de-texte/', views_pedagogie.textbook_index, name='textbook'),
     path('pedagogie/cahier-de-texte/<uuid:session_id>/', views_pedagogie.textbook_session, name='textbook-session'),

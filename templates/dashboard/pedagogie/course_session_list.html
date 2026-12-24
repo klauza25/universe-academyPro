@@ -48,6 +48,7 @@
             <thead>
                 <tr>
                     <th>{% translate "Formation" %}</th>
+                    <th>{% translate "Montant / mois" %}</th>
                     <th>{% translate "Période" %}</th>
                     <th>{% translate "Horaires" %}</th>
                     <th>{% translate "Formateurs" %}</th>
@@ -63,6 +64,21 @@
                         <a class="ua-cell-title" href="{% url 'core:dashboard:course-session-detail' session.id %}">{{ session.display_name }}</a>
                         {% if session.name %}<span class="ua-cell-sub block">{{ session.course.title }}</span>{% endif %}
                         <span class="ua-cell-sub block">{{ session.course.domain }}</span></td>
+                    <td class="whitespace-nowrap">
+                        {% if can_manage %}
+                        <form method="post" action="{% url 'core:dashboard:course-session-tarif' session.id %}" class="flex items-center gap-1">
+                            {% csrf_token %}
+                            <input type="number" name="monthly_fee_amount" min="0" step="500"
+                                   value="{{ session.monthly_fee_amount|default_if_none:'' }}"
+                                   placeholder="{% translate 'à renseigner' %}"
+                                   class="w-24 px-2 py-1 text-xs rounded-lg border" style="border-color:#e6e7f5;"
+                                   aria-label="{% translate 'Montant mensuel en FCFA' %}">
+                            <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Valider" %}</button>
+                        </form>
+                        {% else %}
+                        {{ session.monthly_fee_amount|default_if_none:"—" }} {{ plateforme.devise }}
+                        {% endif %}
+                    </td>
                     <td>{{ session.starts_at|date:"d/m/Y" }} → {{ session.ends_at|date:"d/m/Y" }}</td>
                     <td>{{ session.schedule|default:"—" }}</td>
                     <td>
@@ -104,7 +120,7 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="7" class="ua-empty">{% translate "Aucun groupe pour ces critères." %}</td></tr>
+                <tr><td colspan="8" class="ua-empty">{% translate "Aucun groupe pour ces critères." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
