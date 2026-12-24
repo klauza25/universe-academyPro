@@ -4,25 +4,51 @@
 {% translate "Étudiants" as lbl_etudiants %}
 {% translate "Staff" as lbl_staff %}
 <section class="ua-card ua-compteurs" aria-label="{{ aria_compteurs }}">
+    {% if 'SUPER_ADMIN' in user_roles or 'ASSISTANT_ADMIN' in user_roles %}
+    <a class="ua-compteur" href="{% url 'core:dashboard:user-list' %}" title="{% translate 'Voir les utilisateurs' %}">
+    {% else %}
     <div class="ua-compteur">
+    {% endif %}
         <span class="ua-compteur-icon ua-tone-indigo">{% icon "users" %}</span>
         <div class="min-w-0">
             <p class="ua-compteur-value">{{ total_users }}</p>
             <p class="ua-compteur-label">{{ lbl_utilisateurs }}</p>
         </div>
+    {% if 'SUPER_ADMIN' in user_roles or 'ASSISTANT_ADMIN' in user_roles %}
+    </a>
+    {% else %}
     </div>
+    {% endif %}
+
+    {% if is_elevated or 'ASSISTANT_ADMIN' in user_roles or 'DIRECTION' in user_roles %}
+    <a class="ua-compteur" href="{% url 'core:dashboard:student-list' %}" title="{% translate 'Voir les étudiants' %}">
+    {% else %}
     <div class="ua-compteur">
+    {% endif %}
         <span class="ua-compteur-icon ua-tone-green">{% icon "graduation" %}</span>
         <div class="min-w-0">
             <p class="ua-compteur-value">{{ total_students }}</p>
             <p class="ua-compteur-label">{{ lbl_etudiants }}</p>
         </div>
+    {% if is_elevated or 'ASSISTANT_ADMIN' in user_roles or 'DIRECTION' in user_roles %}
+    </a>
+    {% else %}
     </div>
+    {% endif %}
+
+    {% if 'SUPER_ADMIN' in user_roles or 'ASSISTANT_ADMIN' in user_roles %}
+    <a class="ua-compteur" href="{% url 'core:dashboard:user-list' %}?role=STAFF" title="{% translate 'Voir le staff' %}">
+    {% else %}
     <div class="ua-compteur">
+    {% endif %}
         <span class="ua-compteur-icon ua-tone-sky">{% icon "presentation" %}</span>
         <div class="min-w-0">
             <p class="ua-compteur-value">{{ total_staff }}</p>
             <p class="ua-compteur-label">{{ lbl_staff }}</p>
         </div>
+    {% if 'SUPER_ADMIN' in user_roles or 'ASSISTANT_ADMIN' in user_roles %}
+    </a>
+    {% else %}
     </div>
+    {% endif %}
 </section>

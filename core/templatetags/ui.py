@@ -118,16 +118,21 @@ def icon(name, css="ua-icon"):
     )
 
 
-@register.inclusion_tag('dashboard/_compteurs.html')
-def compteurs():
+@register.inclusion_tag('dashboard/_compteurs.html', takes_context=True)
+def compteurs(context):
     """La bande de chiffres commune à tous les tableaux de bord.
 
     Elle est appelée depuis chaque page d'accueil de rôle : le calcul reste
-    ainsi cantonné aux tableaux de bord, jamais aux pages publiques.
+    ainsi cantonné aux tableaux de bord, jamais aux pages publiques. Le
+    contexte utilisateur permet de rendre les cartes cliquables selon les
+    droits du rôle connecté.
     """
     from core.utils import platform_counts
 
-    return platform_counts()
+    donnees = platform_counts()
+    donnees['user_roles'] = context.get('user_roles', [])
+    donnees['is_elevated'] = context.get('is_elevated', False)
+    return donnees
 
 
 @register.inclusion_tag('dashboard/_cloche.html', takes_context=True)

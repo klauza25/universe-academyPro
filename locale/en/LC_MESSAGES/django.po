@@ -6472,3 +6472,9 @@ msgstr "Payments resumed for %(nom)s."
 
 msgid "Reprendre les paiements"
 msgstr "Resume payments"
+
+msgid "Voir le staff"
+msgstr "View staff"
+
+msgid "Voir les étudiants"
+msgstr "View students"
