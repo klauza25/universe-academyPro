@@ -1441,6 +1441,7 @@ class Notification(models.Model):
         SCHOLARSHIP_STATUS = 'SCHOLARSHIP_STATUS', _("Statut bourse")
         PAYMENT_RECEIVED = 'PAYMENT_RECEIVED', _("Paiement reçu")
         PASSWORD_RESET = 'PASSWORD_RESET', _("Réinitialisation du mot de passe")
+        ALERT_SEUIL = 'ALERT_SEUIL', _("Alerte de seuil")
         GENERAL = 'GENERAL', _("Général")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -1460,6 +1461,76 @@ class Notification(models.Model):
     class Meta:
         db_table = 'notifications'
         ordering = ['-created_at']
+
+
+class AlertThreshold(models.Model):
+    """Seuil configurable déclenchant une notification aux responsables.
+
+    La valeur courante est comparée au seuil : au-delà, une alerte naît et
+    pousse une notification (cloche + Web Push) aux rôles habilités.
+    """
+
+    class Unite(models.TextChoices):
+        NOMBRE = 'NOMBRE', _("Nombre")
+        MONTANT = 'MONTANT', _("Montant (FCFA)")
+
+    key = models.CharField(max_length=60, unique=True)
+    label = models.CharField(max_length=200)
+    seuil = models.PositiveIntegerField(default=0)
+    unite = models.CharField(
+        max_length=20, choices=Unite.choices, default=Unite.NOMBRE)
+    active = models.BooleanField(default=True)
+    link_name = models.CharField(max_length=120, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'alert_thresholds'
+        ordering = ['label']
+        verbose_name = _("Seuil d'alerte")
+
+    def __str__(self):
+        return f"{self.label} (> {self.seuil})"
+
+
+class AlertState(models.Model):
+    """État persistant d'une alerte, pour ne pas répéter la même notification."""
+
+    threshold = models.OneToOneField(
+        AlertThreshold, on_delete=models.CASCADE, related_name='etat')
+    en_alerte = models.BooleanField(default=False)
+    valeur = models.PositiveIntegerField(default=0)
+    depuis = models.DateTimeField(null=True, blank=True)
+    derniere_notification = models.DateTimeField(null=True, blank=True)
+    resolue_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'alert_states'
+
+
+class SubscriptionGate(models.Model):
+    """Verrou global d'accès, piloté uniquement par le propriétaire de l'App.
+
+    Lorsqu'il est désactivé (abonnement non renouvelé), tous les comptes sauf
+    le propriétaire sont redirigés vers une page d'information.
+    """
+
+    active = models.BooleanField(default=True)
+    reason = models.CharField(max_length=300, blank=True)
+    updated_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='updated_subscription_gates',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'subscription_gate'
+        verbose_name = _("Verrou d'abonnement")
+
+    @classmethod
+    def courant(cls):
+        objet, _ = cls.objects.get_or_create(pk=1)
+        return objet
 
 
 class PushSubscription(models.Model):

@@ -4,12 +4,15 @@ from . import (
     views, views_auth, views_legal, views_accueil, views_comptabilite,
     views_pedagogie, views_profile, views_reglages, views_secretariat,
     views_supervision, views_synchronisation, views_messagerie, views_pwa,
+    views_abonnement, views_alertes,
 )
 
 app_name = 'core'
 
 public_urlpatterns = [
     path('', views.home, name='home'),
+    path('abonnement-suspendu/', views_abonnement.abonnement_suspendu,
+         name='abonnement-suspendu'),
     path('confidentialite/', views_legal.privacy_policy, name='privacy'),
     path('conditions-generales/', views_legal.terms_of_service, name='terms'),
     path('robots.txt', views_legal.robots_txt, name='robots'),
@@ -125,6 +128,12 @@ dashboard_urlpatterns = [
     # Réglages de l'établissement --------------------------------------------
     path('reglages/parametres-generaux/', views_reglages.parametres_generaux,
          name='platform-settings'),
+    path('dashboard/controle-abonnement/', views_abonnement.controle_abonnement,
+         name='controle-abonnement'),
+    path('dashboard/alertes-seuils/', views_alertes.alertes_seuils,
+         name='alertes-seuils'),
+    path('dashboard/alertes-seuils/<int:seuil_id>/',
+         views_alertes.seuil_modifier, name='seuil-modifier'),
     path('reglages/annees-academiques/', views_reglages.annee_academique_list,
          name='academic-years'),
     path('reglages/annees-academiques/<uuid:year_id>/',

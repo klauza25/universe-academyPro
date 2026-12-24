@@ -35,6 +35,8 @@ GA4_MEASUREMENT_ID = os.getenv('GA4_MEASUREMENT_ID', '').strip()
 VAPID_PUBLIC_KEY = os.getenv('VAPID_PUBLIC_KEY', '').strip()
 VAPID_PRIVATE_KEY = os.getenv('VAPID_PRIVATE_KEY', '').strip()
 VAPID_SUBJECT = os.getenv('VAPID_SUBJECT', 'mailto:admin@univers-academy.com').strip()
+ABONNEMENT_OWNER_EMAIL = os.getenv(
+    'ABONNEMENT_OWNER_EMAIL', 'japhetsamba52@gmail.com').strip().lower()
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -58,6 +60,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.AccountStatusMiddleware',
+    'core.middleware.SubscriptionGateMiddleware',
 ]
 
 ROOT_URLCONF = 'univers_academy.urls'

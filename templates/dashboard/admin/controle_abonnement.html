@@ -1,0 +1,60 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui i18n %}
+
+{% block title %}{% translate "Contrôle de l'abonnement" %} — {{ plateforme.nom }}{% endblock %}
+{% block sidebar_nav %}{% include "dashboard/admin/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{% translate "Contrôle de l'abonnement" %}</h1>
+        <p class="ua-page-sub">{% translate "Réservé au propriétaire : bloquer l'accès si l'abonnement n'est pas renouvelé." %}</p>
+    </div>
+</div>
+
+<section class="ua-card ua-card-pad ua-mx-auto" style="max-width:720px;">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+            <h2 class="ua-section-title">{% translate "État de l'accès" %}</h2>
+            <p class="text-xs ua-muted mt-1">{{ owner_email }}</p>
+        </div>
+        {% if gate.active %}
+        <span class="ua-badge ua-badge-green">{% translate "Actif" %}</span>
+        {% else %}
+        <span class="ua-badge ua-badge-rose">{% translate "Bloqué" %}</span>
+        {% endif %}
+    </div>
+
+    {% if not gate.active %}
+    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 mb-5 text-sm text-rose-900">
+        {% translate "L'accès est bloqué pour tous les autres comptes. Vous conservez l'accès pour réouvrir l'application." %}
+        {% if gate.reason %}<p class="mt-1 text-xs">{{ gate.reason }}</p>{% endif %}
+        {% if gate.closed_at %}<p class="mt-1 text-xs">{{ gate.closed_at|date:"d/m/Y H:i" }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    <form method="post" class="space-y-3">
+        {% csrf_token %}
+        <div>
+            <label class="block text-xs ua-muted mb-1">{% translate "Motif (facultatif)" %}</label>
+            <input type="text" name="reason" maxlength="300" value="{{ gate.reason }}"
+                   placeholder="{% translate 'Ex. Abonnement à renouveler' %}"
+                   class="w-full px-3 py-2 rounded-xl border text-sm" style="border-color:#e6e7f5;">
+        </div>
+        <div class="flex flex-wrap gap-2">
+            {% if gate.active %}
+            {% translate "Bloquer l’accès à tous les autres utilisateurs ?" as confirmation %}
+            <button type="submit" name="action" value="block" class="ua-btn ua-btn-ghost text-rose-600"
+                    onclick="return confirm('{{ confirmation|escapejs }}')">
+                {% icon "close" %} {% translate "Bloquer l'accès" %}
+            </button>
+            {% else %}
+            <button type="submit" name="action" value="unblock" class="ua-btn ua-btn-primary">
+                {% icon "check-circle" %} {% translate "Réouvrir l'accès" %}
+            </button>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}

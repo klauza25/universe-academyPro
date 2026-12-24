@@ -1,0 +1,73 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui i18n %}
+
+{% block title %}{% translate "Alertes de seuils" %} — {{ plateforme.nom }}{% endblock %}
+{% block sidebar_nav %}{% include "dashboard/admin/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{% translate "Alertes de seuils" %}</h1>
+        <p class="ua-page-sub">{% translate "Quand un seuil est dépassé, une notification avec sonnerie est envoyée aux responsables (cloche et appareils abonnés)." %}</p>
+    </div>
+    {% if nb_actives %}
+    <span class="ua-badge ua-badge-rose">{{ nb_actives }} {% translate "alerte(s) active(s)" %}</span>
+    {% else %}
+    <span class="ua-badge ua-badge-green">{% translate "Aucune alerte active" %}</span>
+    {% endif %}
+</div>
+
+<section class="ua-card overflow-hidden">
+    <div class="ua-table-wrap">
+        <table class="ua-table">
+            <thead>
+                <tr>
+                    <th>{% translate "Indicateur" %}</th>
+                    <th>{% translate "Valeur actuelle" %}</th>
+                    <th>{% translate "Seuil" %}</th>
+                    <th>{% translate "État" %}</th>
+                    {% if peut_regler %}<th>{% translate "Régler" %}</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in lignes %}
+                <tr>
+                    <td class="ua-cell-title">
+                        {{ ligne.threshold.label }}
+                        <div class="text-xs ua-muted mt-1">{{ ligne.detail }}</div>
+                    </td>
+                    <td class="font-semibold">{{ ligne.mesure }}{% if ligne.threshold.unite == 'MONTANT' %} FCFA{% endif %}</td>
+                    <td>{% if ligne.threshold.active %}{{ ligne.threshold.seuil }}{% if ligne.threshold.unite == 'MONTANT' %} FCFA{% endif %}{% else %}—{% endif %}</td>
+                    <td>
+                        {% if not ligne.threshold.active %}
+                            <span class="ua-badge ua-badge-muted">{% translate "Désactivée" %}</span>
+                        {% elif ligne.en_alerte %}
+                            <span class="ua-badge ua-badge-rose">{% translate "Alerte" %}</span>
+                        {% else %}
+                            <span class="ua-badge ua-badge-green">{% translate "Normal" %}</span>
+                        {% endif %}
+                    </td>
+                    {% if peut_regler %}
+                    <td>
+                        <form method="post" action="{% url 'core:dashboard:seuil-modifier' ligne.threshold.id %}" class="flex flex-wrap items-center gap-2">
+                            {% csrf_token %}
+                            <input type="number" name="seuil" min="0" value="{{ ligne.threshold.seuil }}"
+                                   class="w-24 px-2 py-1 rounded-lg border text-xs" style="border-color:#e6e7f5;">
+                            <label class="flex items-center gap-1 text-xs ua-muted">
+                                <input type="checkbox" name="active" {% if ligne.threshold.active %}checked{% endif %}>
+                                {% translate "Actif" %}
+                            </label>
+                            <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Enregistrer" %}</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="ua-empty">{% translate "Aucun seuil configuré." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

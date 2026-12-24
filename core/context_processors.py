@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -34,6 +36,18 @@ def user_profile_context(request):
         ctx['user_roles'] = list(
             request.user.roles.values_list('key', flat=True)
         )
+        # Les alertes de seuils sont évaluées au plus une fois toutes les
+        # dix minutes par processus, puis l'état en base empêche les doublons.
+        from .alertes import ALERT_ROLES, evaluer_alertes
+
+        if set(ctx['user_roles']) & set(ALERT_ROLES):
+            if cache.get('ua:alertes:evaluation') is None:
+                try:
+                    evaluer_alertes()
+                    cache.set('ua:alertes:evaluation', True, 600)
+                except Exception:
+                    # Un problème d'alerte ne doit jamais bloquer le rendu.
+                    cache.set('ua:alertes:evaluation', True, 60)
         ctx['user_primary_role'] = primary
         ctx['user_primary_role_label'] = primary_label
         ctx['user_internal_code'] = request.user.internal_code
@@ -98,7 +112,10 @@ def plateforme_context(request):
     """
     from . import parametres
 
-    return {'plateforme': parametres.ligne()}
+    return {
+        'plateforme': parametres.ligne(),
+        'owner_email': settings.ABONNEMENT_OWNER_EMAIL,
+    }
 
 
 def analytics_context(request):

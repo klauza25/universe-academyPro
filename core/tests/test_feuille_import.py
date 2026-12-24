@@ -94,7 +94,7 @@ class LectureDuJournalTests(BusinessTestBase):
         self.assertEqual(entree.genre, 'scolarite')
         self.assertEqual(sortie.genre, 'depense',
                          'sans colonne d’opération, le libellé dit le sens')
-        self.assertEqual(sortie.categorie, 'Charges de fonctionnement')
+        self.assertEqual(sortie.categorie, 'Loyer')
 
     def test_une_ligne_sans_date_prolonge_la_precedente(self):
         chemin = self._ecrire_classeur([
@@ -233,7 +233,7 @@ class ReconciliationTests(BusinessTestBase):
                                   montant=180000, mois='', annee=2026)])
         self.assertEqual(len(plan.operations), 1)
         categorie, ___, ____ = plan.operations[0]
-        self.assertEqual(categorie, 'Charges de fonctionnement')
+        self.assertEqual(categorie, 'Loyer')
         self.assertEqual(plan.sorties[0][1].montant, 180000)
 
     def test_un_paiement_une_fois_par_dossier_et_par_mois(self):
