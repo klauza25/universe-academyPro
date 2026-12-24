@@ -43,6 +43,7 @@ def student_list(request):
     Sans année écrite par la direction, la liste garde toutes les années : le
     filtre ne peut pas inventer de calendrier ni vider l'écran.
     """
+    total_etudiants = _students_queryset().count()
     students = _students_queryset().prefetch_related('roles')
     query = (request.GET.get('q') or '').strip()
     status = (request.GET.get('status') or AccountStatus.ACTIVE).strip()
@@ -143,6 +144,8 @@ def student_list(request):
     annees = annee_academique.toutes_les_annees()
     return render(request, 'dashboard/secretaire/students.html', {
         'page': page,
+        'total_etudiants': total_etudiants,
+        'nb_filtres': paginator.count,
         'query': query,
         'paiement_vue': paiement_vue,
         'paiement_mois': paiement_mois,

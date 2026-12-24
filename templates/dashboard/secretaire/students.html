@@ -17,6 +17,14 @@
     <div>
         <h1 class="ua-page-title">{% translate "Étudiants" %}</h1>
         <p class="ua-page-sub">{% translate "Dossiers administratifs et inscriptions." %}</p>
+        <div class="flex flex-wrap items-center gap-2 mt-2">
+            <span class="ua-badge ua-badge-indigo" id="ua-total-etudiants">
+                {% blocktrans with total=total_etudiants %}{{ total }} étudiant(s) au total{% endblocktrans %}
+            </span>
+            <span class="ua-badge ua-badge-muted" id="ua-filtres-etudiants">
+                {% blocktrans with nb=nb_filtres %}{{ nb }} résultat(s) filtré(s){% endblocktrans %}
+            </span>
+        </div>
     </div>
     {% if not is_elevated %}
     <a href="{% url 'core:dashboard:student-create' %}" class="ua-btn ua-btn-primary">
@@ -76,6 +84,9 @@
 </section>
 
 <section class="ua-card overflow-hidden">
+    <div class="px-4 pt-3 text-sm ua-muted">
+        {% blocktrans with nb=nb_filtres total=total_etudiants %}{{ nb }} étudiant(s) affiché(s) sur {{ total }} au total, tous filtres confondus.{% endblocktrans %}
+    </div>
     <div class="ua-table-wrap">
         <table class="ua-table">
             <thead>

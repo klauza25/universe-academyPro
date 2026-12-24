@@ -67,6 +67,26 @@ class StudentManagementTests(SecretariatTestBase):
             reverse('core:dashboard:student-list'), {'q': 'inexistant-xyz'})
         self.assertEqual(len(response.context['page'].object_list), 0)
 
+    def test_total_etudiants_affiche_quels_que_soient_les_filtres(self):
+        url = reverse('core:dashboard:student-list')
+        total = User.objects.filter(roles__key=RoleKey.ETUDIANT).distinct().count()
+        for params in (
+            {},
+            {'q': 'inexistant-xyz'},
+            {'status': 'all'},
+            {'status': 'ACTIVE'},
+            {'course': str(self.session.course_id)},
+            {'paiement_vue': '1'},
+            {'paiement': 'non_paye'},
+            {'q': 'zzzz', 'status': 'ACTIVE', 'paiement': 'paye',
+             'paiement_vue': '1'},
+        ):
+            response = self.client.get(url, params)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context['total_etudiants'], total)
+            self.assertContains(response, f'{total} étudiant')
+            self.assertContains(response, 'tous filtres confondus')
+
     def test_student_create_persists_account_and_enrollment(self):
         response = self.client.post(
             reverse('core:dashboard:student-create'),
