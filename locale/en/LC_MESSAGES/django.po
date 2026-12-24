@@ -6676,3 +6676,12 @@ msgstr "group(s)"
 
 msgid "À l'heure"
 msgstr "On time"
+
+msgid "Aucune fonctionnalité trouvée."
+msgstr "No feature found."
+
+msgid "Rechercher une fonctionnalité"
+msgstr "Search features"
+
+msgid "Rechercher une fonctionnalité…"
+msgstr "Search features…"

@@ -16,9 +16,17 @@
             </span>
         </a>
 
-        <nav class="ua-nav">
+        <div class="ua-sidebar-search">
+            <label for="ua-sidebar-search-input" class="ua-sidebar-search-icon" aria-hidden="true">{% icon "search" css="h-4 w-4" %}</label>
+            <input id="ua-sidebar-search-input" type="search" autocomplete="off"
+                   placeholder="{% translate 'Rechercher une fonctionnalité…' %}"
+                   aria-label="{% translate 'Rechercher une fonctionnalité' %}">
+        </div>
+
+        <nav class="ua-nav" id="ua-sidebar-nav">
             <p class="ua-nav-label">{{ nav_label }}</p>
             {% block sidebar_nav %}{% endblock %}
+            <p id="ua-sidebar-empty" class="ua-nav-label" hidden>{% translate "Aucune fonctionnalité trouvée." %}</p>
         </nav>
 
         <div class="ua-side-bottom">
@@ -280,4 +288,45 @@ function uaBasculerTheme() {
 //-->
 </script>
 <script src="{% static 'js/push-notifications.js' %}" defer></script>
+<script>
+(function () {
+    var champ = document.getElementById('ua-sidebar-search-input');
+    var nav = document.getElementById('ua-sidebar-nav');
+    var vide = document.getElementById('ua-sidebar-empty');
+    if (!champ || !nav) { return; }
+
+    var normaliser = function (texte) {
+        return (texte || '').normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    };
+    var liens = Array.prototype.slice.call(nav.querySelectorAll('a.ua-nav-link'));
+    liens.forEach(function (lien) {
+        lien.setAttribute('data-ua-texte', normaliser(lien.textContent));
+    });
+    var titres = Array.prototype.slice.call(nav.querySelectorAll('.ua-nav-label'))
+        .filter(function (titre) { return titre !== vide; });
+
+    champ.addEventListener('input', function () {
+        var recherche = normaliser(champ.value);
+        var visibles = 0;
+        liens.forEach(function (lien) {
+            var trouve = !recherche || lien.getAttribute('data-ua-texte').indexOf(recherche) !== -1;
+            lien.hidden = !trouve;
+            if (trouve) { visibles += 1; }
+        });
+        titres.forEach(function (titre) {
+            var suivant = titre.nextElementSibling;
+            var aDesLiens = false;
+            while (suivant && !suivant.classList.contains('ua-nav-label')) {
+                var lien = suivant.matches('a.ua-nav-link') ? suivant
+                    : suivant.querySelector('a.ua-nav-link');
+                if (lien && !lien.hidden) { aDesLiens = true; break; }
+                suivant = suivant.nextElementSibling;
+            }
+            titre.hidden = !!recherche && !aDesLiens;
+        });
+        if (vide) { vide.hidden = visibles > 0; }
+    });
+})();
+</script>
 {% endblock %}

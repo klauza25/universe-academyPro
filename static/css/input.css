@@ -212,6 +212,45 @@ html {
     letter-spacing: 0.08em;
 }
 
+/* Recherche rapide des fonctionnalités dans la barre latérale. */
+.ua-sidebar-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin: 0 0 8px;
+}
+
+.ua-sidebar-search-icon {
+    position: absolute;
+    left: 12px;
+    display: grid;
+    place-items: center;
+    color: var(--ua-nav-label);
+    pointer-events: none;
+}
+
+.ua-sidebar-search input {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    border-radius: 12px;
+    border: 1px solid var(--ua-line);
+    background: var(--ua-surface-2);
+    color: var(--ua-ink);
+    font-size: 0.78rem;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ua-sidebar-search input::placeholder {
+    color: var(--ua-nav-label);
+}
+
+.ua-sidebar-search input:focus {
+    border-color: var(--ua-brand);
+    box-shadow: 0 0 0 3px var(--ua-brand-soft);
+    background: var(--ua-surface);
+}
+
 .ua-nav {
     display: flex;
     flex-direction: column;
@@ -220,6 +259,8 @@ html {
     overflow-y: auto;
     padding-right: 2px;
 }
+
+.ua-nav [hidden] { display: none !important; }
 
 .ua-nav-label {
     font-size: 0.64rem;
