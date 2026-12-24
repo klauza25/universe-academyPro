@@ -1,0 +1,53 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui core_tags i18n %}
+
+{% block title %}{% translate "Emploi du temps" %} — {{ plateforme.nom }}{% endblock %}
+{% block sidebar_nav %}{% include "dashboard/pedagogie/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{% translate "Emploi du temps" %}</h1>
+        <p class="ua-page-sub">{% translate "Jours et horaires de cours par formation. Sert aussi au calcul des retards des formateurs." %}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        {% if can_manage %}
+        <a href="{% url 'core:dashboard:course-session-create' %}" class="ua-btn ua-btn-light">{% icon "calendar" %} {% translate "Nouveau groupe" %}</a>
+        {% endif %}
+        <a href="{% url 'core:dashboard:course-sessions' %}" class="ua-btn ua-btn-ghost">{% translate "Liste des groupes" %}</a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 gap-4">
+    {% for index, libelle in jours %}
+    <section class="ua-card overflow-hidden">
+        <div class="ua-card-pad flex items-center justify-between" style="border-bottom:1px solid var(--ua-line);">
+            <h2 class="ua-section-title">{{ libelle }}</h2>
+            <span class="ua-muted text-xs">{{ par_jour|get_item:index|length }} {% translate "groupe(s)" %}</span>
+        </div>
+        <div class="divide-y" style="border-color:var(--ua-line);">
+            {% for session in par_jour|get_item:index %}
+            <div class="ua-card-pad flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="ua-badge ua-badge-indigo font-mono">{{ session.start_time|time:"H:i" }} → {{ session.end_time|time:"H:i"|default:"—" }}</span>
+                    <div>
+                        <p class="ua-cell-title">{{ session.display_name }}</p>
+                        <p class="ua-cell-sub">
+                            {{ session.course.title }}
+                            {% for formateur in session.formateurs.all %} · {{ formateur.display_label }}{% endfor %}
+                        </p>
+                    </div>
+                </div>
+                {% if can_manage %}
+                <a href="{% url 'core:dashboard:course-session-edit' session.id %}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Modifier" %}</a>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="ua-card-pad ua-empty" style="padding:14px 20px;">{% translate "Aucun cours ce jour." %}</p>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

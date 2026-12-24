@@ -36,6 +36,7 @@
                     <th class="text-center">{{ lbl_groupes }}</th>
                     <th class="text-center">{% translate "Étudiants payants" %}</th>
                     <th class="text-right">{% translate "Paiements validés" %}</th>
+                    <th class="text-right">{% translate "Pénalités retard" %}</th>
                     <th class="text-right">{% translate "Salaire (30 %)" %}</th>
                 </tr>
             </thead>
@@ -49,11 +50,12 @@
                     <td class="text-center">{{ ligne.sessions }}</td>
                     <td class="text-center">{{ ligne.students }}</td>
                     <td class="text-right">{{ ligne.payments_total|floatformat:0 }} {{ plateforme.devise }}</td>
+                    <td class="text-right" style="color:#be123c;">{{ ligne.penalites|floatformat:0 }} {{ plateforme.devise }}</td>
                     <td class="text-right font-bold" style="color:#15803d;">{{ ligne.salary|floatformat:0 }} {{ plateforme.devise }}</td>
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="5" class="ua-empty">{% translate "Aucun formateur n’est enregistré pour le moment." %}</td>
+                    <td colspan="6" class="ua-empty">{% translate "Aucun formateur n’est enregistré pour le moment." %}</td>
                 </tr>
             {% endfor %}
             </tbody>

@@ -107,3 +107,9 @@
    class="ua-nav-link {% if request.resolver_match.url_name == 'audit-log' %}is-active{% endif %}">
     {% icon "shield" %}<span>{% translate "Journal d'audit" %}</span>
 </a>
+{% if 'ADMIN' in user_roles or 'ASSISTANT_ADMIN' in user_roles or 'SUPER_ADMIN' in user_roles %}
+<a href="{% url 'core:dashboard:sources-classeurs' %}"
+   class="ua-nav-link {% if request.resolver_match.url_name == 'sources-classeurs' %}is-active{% endif %}">
+    {% icon "refresh-cw" %}<span>{% translate "Sources des classeurs" %}</span>
+</a>
+{% endif %}

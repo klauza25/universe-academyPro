@@ -48,3 +48,9 @@
 {% if 'ASSISTANT_ADMIN' in user_roles %}
 {% include "dashboard/accueil/_nav_guichet.html" %}
 {% endif %}
+{% if 'ASSISTANT_ADMIN' in user_roles or 'ADMIN' in user_roles %}
+<a href="{% url 'core:dashboard:sources-classeurs' %}"
+   class="ua-nav-link {% if request.resolver_match.url_name == 'sources-classeurs' %}is-active{% endif %}">
+    {% icon "refresh-cw" %}<span>{% translate "Sources des classeurs" %}</span>
+</a>
+{% endif %}

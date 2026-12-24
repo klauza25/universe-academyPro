@@ -91,7 +91,7 @@ def tableau_des_files(user):
                 status=ScholarshipApplication.Status.SUBMITTED).count(),
             reverse('core:dashboard:scholarship-review-list'),
         )
-    if roles & set(ELEVATED_ROLES):
+    if roles & (set(ELEVATED_ROLES) | {'ASSISTANT_ADMIN'}):
         retenir(
             _("Réinitialisations de mot de passe à vérifier"),
             PasswordResetRequest.objects.filter(

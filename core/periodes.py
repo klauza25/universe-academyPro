@@ -15,4 +15,11 @@ import datetime as dt
 DEBUT_FACTURATION = dt.date(2026, 11, 1)
 """Premier mois civil facturable, tel que demandé par la direction."""
 
-__all__ = ['DEBUT_FACTURATION']
+# Pointage des formateurs : tolérance avant retard, puis pénalité par minute.
+TOLERANCE_RETARD_MINUTES = 10
+PENALITE_RETARD_PAR_MINUTE = 500  # FCFA
+
+__all__ = [
+    'DEBUT_FACTURATION', 'TOLERANCE_RETARD_MINUTES',
+    'PENALITE_RETARD_PAR_MINUTE',
+]

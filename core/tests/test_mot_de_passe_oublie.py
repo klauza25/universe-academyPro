@@ -170,7 +170,6 @@ class VerificationAdministrateurTests(
     def test_les_roles_non_administrateurs_sont_refuses(self):
         for utilisateur in (
             self.etudiant, self.direction, self.peda, self.formateur,
-            self.assistant,
         ):
             with self.subTest(role=utilisateur.primary_role):
                 client = self.client_for(utilisateur)
@@ -189,7 +188,7 @@ class VerificationAdministrateurTests(
                 )
 
     def test_les_admins_ouvrent_la_liste_et_la_fiche(self):
-        for utilisateur in (self.super_admin, self.admin):
+        for utilisateur in (self.super_admin, self.admin, self.assistant):
             with self.subTest(role=utilisateur.primary_role):
                 client = self.client_for(utilisateur)
                 liste = client.get(reverse(

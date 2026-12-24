@@ -93,7 +93,7 @@ def _adresse_ip(request):
 def _notifier_administrateurs(demande):
     """Prévient les administrateurs actifs, sans jamais notifier le demandeur."""
     destinataires = User.objects.filter(
-        roles__key__in=ELEVATED_ROLES,
+        roles__key__in=(*ELEVATED_ROLES, 'ASSISTANT_ADMIN'),
         account_status=AccountStatus.ACTIVE,
         is_active=True,
     ).exclude(pk=demande.user_id).distinct()
@@ -254,7 +254,7 @@ class MotDePasseReinitialiseView(auth_views.PasswordResetCompleteView):
 
 # -- Administration : examen des demandes -----------------------------------
 
-@role_required('SUPER_ADMIN', 'ADMIN')
+@role_required('SUPER_ADMIN', 'ADMIN', 'ASSISTANT_ADMIN')
 def password_reset_request_list(request):
     statut = request.GET.get('statut', PasswordResetRequest.Status.PENDING)
     statuts_valides = {valeur for valeur, _label in
@@ -290,7 +290,7 @@ def password_reset_request_list(request):
     })
 
 
-@role_required('SUPER_ADMIN', 'ADMIN')
+@role_required('SUPER_ADMIN', 'ADMIN', 'ASSISTANT_ADMIN')
 def password_reset_request_detail(request, request_id):
     demande = get_object_or_404(
         PasswordResetRequest.objects.select_related(

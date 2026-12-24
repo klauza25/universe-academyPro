@@ -68,11 +68,15 @@ class SynchronisationVueTests(BusinessTestBase):
         self.assertContains(page, self.url)
         self.assertContains(page, 'csrfmiddlewaretoken')
 
-    def test_reserve_au_super_admin(self):
-        client = self.client_for(self.admin)
-        response = client.post(self.url)
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(client.get(self.page_url).status_code, 403)
+    def test_reserve_aux_roles_administratifs(self):
+        self.assertEqual(
+            self.client_for(self.formateur).post(self.url).status_code, 403)
+        self.assertEqual(
+            self.client_for(self.formateur).get(self.page_url).status_code, 403)
+        self.assertEqual(
+            self.client_for(self.admin).get(self.page_url).status_code, 200)
+        self.assertEqual(
+            self.client_for(self.secretaire).get(self.page_url).status_code, 200)
         self.assertFalse(AuditLog.objects.filter(
             action='SYNCHRONISATION_CLASSEURS').exists())
 

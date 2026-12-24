@@ -45,6 +45,11 @@ class Command(BaseCommand):
         parser.add_argument('--feuille', action='append', default=None,
                             metavar='ID',
                             help='Identifiant Google Sheets (répétable)')
+        parser.add_argument('--fichier', action='append', default=None,
+                            metavar='CHEMIN',
+                            help='Classeur .xlsx local à traiter (répétable)')
+        parser.add_argument('--sans-feuilles', action='store_true',
+                            help='Ne pas télécharger les Google Sheets (fichiers locaux seulement)')
         parser.add_argument('--credentials', default=None,
                             help='JSON du compte de service (défaut : '
                                  '~/.config/academy/service-account.json)')
@@ -77,7 +82,18 @@ class Command(BaseCommand):
 
         if not options['sans_telechargement']:
             self._archiver(dossier)
-            self._telecharger(dossier, options)
+            if not options['sans_feuilles']:
+                self._telecharger(dossier, options)
+
+        for chemin_local in (options['fichier'] or []):
+            source = Path(chemin_local)
+            if not source.is_file():
+                raise CommandError(f'Fichier introuvable : {source}')
+            cible = google_sheets._chemin_libre(dossier, source.name)
+            shutil.copy2(source, cible)
+            self.stdout.write(self.style.SUCCESS(
+                f'  déposé {cible.name} ({cible.stat().st_size:,} octets)'
+                .replace(',', ' ')))
 
         fichiers = sorted(dossier.glob('*.xlsx'))
         if not fichiers:

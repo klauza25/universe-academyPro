@@ -14,7 +14,7 @@ from .data_tools import cle_personne, niveau_ressemblance
 from .eleves_import import SUFFIXE_SANSDRESSE
 from .models import (
     AccountStatus, AuditLog, CourseSession, Enrollment, Notification, Payment,
-    RoleKey, ScholarshipApplication, User,
+    RoleKey, ScholarshipApplication, TrainerCheckIn, User,
 )
 
 logger = logging.getLogger(__name__)
@@ -250,14 +250,18 @@ def part_salaire_formateur(montant_paye):
 
 
 def salaire_formateur(user):
-    """Total encaissé et part estimée pour un seul formateur."""
+    """Total encaissé, part estimée et pénalités de retard du formateur."""
     total = Payment.objects.filter(
         status=Payment.Status.COMPLETED,
         enrollment__session__formateurs=user,
     ).aggregate(total=Sum('amount'))['total'] or 0
+    penalites = TrainerCheckIn.objects.filter(
+        trainer=user,
+    ).aggregate(total=Sum('penalite'))['total'] or 0
     return {
         'payments_total': total,
-        'salary': part_salaire_formateur(total),
+        'salary': max(0, part_salaire_formateur(total) - penalites),
+        'penalites': penalites,
     }
 
 
@@ -297,12 +301,14 @@ def salaires_formateurs():
     for formateur in formateurs:
         stats = par_formateur.get(formateur.id, {})
         total = stats.get('total') or 0
+        calc = salaire_formateur(formateur)
         lignes.append({
             'formateur': formateur,
             'sessions': groupes_par_formateur.get(formateur.id, 0),
             'students': stats.get('students') or 0,
             'payments_total': total,
-            'salary': part_salaire_formateur(total),
+            'salary': calc['salary'],
+            'penalites': calc['penalites'],
         })
     return lignes
 

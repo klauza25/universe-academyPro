@@ -1141,7 +1141,8 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = CourseSession
         fields = [
-            'name', 'course', 'starts_at', 'ends_at', 'schedule', 'capacity',
+            'name', 'course', 'starts_at', 'ends_at', 'weekdays',
+            'start_time', 'end_time', 'schedule', 'capacity',
             'monthly_fee_amount', 'status', 'formateurs',
         ]
         labels = {
@@ -1152,6 +1153,9 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
             'schedule': _("Horaires"),
             'capacity': _("Capacité"),
             'monthly_fee_amount': _("Montant à payer par mois (FCFA)"),
+            'weekdays': _("Jours de cours (0=Lundi … 6=Dimanche)"),
+            'start_time': _("Heure de début"),
+            'end_time': _("Heure de fin"),
             'status': _("Statut"),
             'formateurs': _("Formateurs"),
         }
@@ -1171,6 +1175,14 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
             'monthly_fee_amount': forms.NumberInput(
                 attrs={'class': INPUT_CLASS, 'min': 0, 'step': 500,
                        'placeholder': _('Ex. 20 000')}),
+            'weekdays': forms.TextInput(attrs={
+                'class': INPUT_CLASS,
+                'placeholder': _('Ex. 0,2,4 (Lundi, Mercredi, Vendredi)'),
+            }),
+            'start_time': forms.TimeInput(
+                attrs={'class': INPUT_CLASS, 'type': 'time'}),
+            'end_time': forms.TimeInput(
+                attrs={'class': INPUT_CLASS, 'type': 'time'}),
             'status': forms.Select(attrs={'class': INPUT_CLASS}),
             'formateurs': forms.SelectMultiple(attrs={'class': INPUT_CLASS, 'size': 6}),
         }
@@ -1210,6 +1222,23 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
             self.add_error(
                 'ends_at', _("La date de fin doit suivre la date de début.")
             )
+        debut_heure = cleaned.get('start_time')
+        fin_heure = cleaned.get('end_time')
+        if debut_heure and fin_heure and fin_heure <= debut_heure:
+            self.add_error(
+                'end_time', _("L'heure de fin doit suivre l'heure de début.")
+            )
+        jours = (cleaned.get('weekdays') or '').strip()
+        if jours:
+            invalides = [
+                part.strip() for part in jours.split(',')
+                if not (part.strip().isdigit() and 0 <= int(part.strip()) <= 6)
+            ]
+            if invalides:
+                self.add_error(
+                    'weekdays',
+                    _("Indiquez des jours entre 0 (Lundi) et 6 (Dimanche), séparés par des virgules."),
+                )
         groupes.applique_la_regle(self)
         return cleaned
 
@@ -1264,6 +1293,14 @@ class TrainerCheckInForm(PlaceholderMixin, forms.Form):
             'autocapitalize': 'characters',
         }),
         help_text=_("Votre code interne de formateur."),
+    )
+    arrival_time = forms.TimeField(
+        label=_("Heure d'arrivée (facultatif)"),
+        required=False,
+        widget=forms.TimeInput(attrs={
+            'class': INPUT_CLASS, 'type': 'time',
+        }),
+        help_text=_("Laisser vide pour enregistrer l'heure actuelle."),
     )
 
     def clean(self):

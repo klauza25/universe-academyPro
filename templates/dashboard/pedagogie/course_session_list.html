@@ -80,7 +80,11 @@
                         {% endif %}
                     </td>
                     <td>{{ session.starts_at|date:"d/m/Y" }} → {{ session.ends_at|date:"d/m/Y" }}</td>
-                    <td>{{ session.schedule|default:"—" }}</td>
+                    <td>
+                        {{ session.schedule|default:"—" }}
+                        {% if session.start_time %}<span class="ua-cell-sub block">{{ session.start_time|time:"H:i" }} → {{ session.end_time|time:"H:i"|default:"—" }}</span>{% endif %}
+                        {% if session.libelle_jours %}<span class="ua-cell-sub block">{{ session.libelle_jours }}</span>{% endif %}
+                    </td>
                     <td>
                         {% for formateur in session.formateurs.all %}
                         <span class="ua-cell-sub block">{{ formateur.get_full_name|default:formateur.email }}</span>

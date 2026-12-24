@@ -6494,3 +6494,185 @@ msgstr "Test notification"
 
 msgid "Requête invalide."
 msgstr ""
+
+msgid "Action inconnue."
+msgstr "Unknown action."
+
+msgid "Ajouter l'URL"
+msgstr "Add URL"
+
+msgid "Aucune source configurée : les classeurs par défaut sont utilisés."
+msgstr "No source configured: default spreadsheets are used."
+
+msgid "Dernière synchronisation"
+msgstr ""
+
+msgid "Déposer le fichier"
+msgstr "Upload file"
+
+msgid ""
+"Déposez des fichiers .xlsx ou renseignez des URLs Google Sheets pour mettre "
+"à jour la base."
+msgstr ""
+"Upload .xlsx files or enter Google Sheets URLs to update the database."
+
+msgid "Ex. Gestion des étudiants"
+msgstr "E.g. Student management"
+
+msgid "Ex. Journal de caisse"
+msgstr "E.g. Cash journal"
+
+msgid "Fichier .xlsx déposé"
+msgstr ""
+
+msgid "Fichier .xlsx à déposer"
+msgstr "Upload .xlsx file"
+
+msgid "Fichier déposé : %(nom)s"
+msgstr "File uploaded: %(nom)s"
+
+msgid ""
+"Indiquez une URL de Google Sheets valide (ou l'identifiant du classeur)."
+msgstr ""
+
+msgid ""
+"L'application récupère automatiquement le classeur à chaque synchronisation."
+msgstr "The app automatically fetches the spreadsheet on each sync."
+
+msgid "Libellé (facultatif)"
+msgstr "Label (optional)"
+
+msgid "Pour charger manuellement un classeur mis à jour (journal ou élèves)."
+msgstr "To manually load an updated spreadsheet (journal or students)."
+
+msgid "Source %(nom)s : %(etat)s"
+msgstr "Source %(nom)s: %(etat)s"
+
+msgid "Source ajoutée : %(nom)s"
+msgstr "Source added: %(nom)s"
+
+msgid "Source supprimée."
+msgstr ""
+
+msgid "Sources des classeurs"
+msgstr "Spreadsheet sources"
+
+msgid "Supprimer cette source ?"
+msgstr "Delete this source?"
+
+msgid "Synchroniser maintenant"
+msgstr "Sync now"
+
+msgid "Sélectionnez un fichier .xlsx."
+msgstr "Select a .xlsx file."
+
+msgid "URL"
+msgstr ""
+
+msgid "URL d'un Google Sheet"
+msgstr "Google Sheet URL"
+
+msgid "URL du classeur"
+msgstr "Spreadsheet URL"
+
+msgid "active"
+msgstr ""
+
+msgid "désactivée"
+msgstr ""
+
+msgid "Heure d'arrivée"
+msgstr "Arrival time"
+
+msgid "Prévu"
+msgstr "Planned"
+
+msgid "Aucun cours ce jour."
+msgstr "No classes on this day."
+
+msgid "Dimanche"
+msgstr ""
+
+msgid "Emploi du temps"
+msgstr "Timetable"
+
+msgid "Ex. 0,2,4 (Lundi, Mercredi, Vendredi)"
+msgstr ""
+
+msgid "Heure d'arrivée (facultatif)"
+msgstr "Arrival time (optional)"
+
+msgid "Heure de début prévue"
+msgstr ""
+
+msgid "Heure réelle d'arrivée du formateur, saisie au pointage."
+msgstr ""
+
+msgid "Indices 0=Lundi à 6=Dimanche, séparés par des virgules (ex. 0,2,4)."
+msgstr "Indices 0=Monday to 6=Sunday, comma-separated (e.g. 0,2,4)."
+
+msgid ""
+"Indiquez des jours entre 0 (Lundi) et 6 (Dimanche), séparés par des "
+"virgules."
+msgstr ""
+
+msgid "Jeudi"
+msgstr ""
+
+msgid "Jours de cours"
+msgstr "Class days"
+
+msgid "Jours de cours (0=Lundi … 6=Dimanche)"
+msgstr "Class days (0=Monday … 6=Sunday)"
+
+msgid ""
+"Jours et horaires de cours par formation. Sert aussi au calcul des retards "
+"des formateurs."
+msgstr ""
+"Weekly class days and times by formation. Also used to compute trainer "
+"lateness."
+
+msgid "L'heure de fin doit suivre l'heure de début."
+msgstr "End time must be after start time."
+
+msgid "Laisser vide pour enregistrer l'heure actuelle."
+msgstr "Leave blank to record the current time."
+
+msgid "Liste des groupes"
+msgstr "Group list"
+
+msgid "Lundi"
+msgstr ""
+
+msgid "Mardi"
+msgstr ""
+
+msgid "Mercredi"
+msgstr ""
+
+msgid "Pénalité"
+msgstr "Penalty"
+
+msgid "Pénalité de retard (FCFA)"
+msgstr "Late penalty (FCFA)"
+
+msgid "Pénalités retard"
+msgstr "Late penalties"
+
+msgid "Retard"
+msgstr "Late"
+
+msgid "Retard de %(min)s min (prévu à %(prevu)s) : pénalité %(pen)s FCFA."
+msgstr "Late by %(min)s min (scheduled %(prevu)s): penalty %(pen)s FCFA."
+
+msgid "Samedi"
+msgstr ""
+
+msgid "Vendredi"
+msgstr ""
+
+msgid "groupe(s)"
+msgstr "group(s)"
+
+msgid "À l'heure"
+msgstr "On time"

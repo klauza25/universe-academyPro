@@ -57,6 +57,12 @@
                             {% for error in form.identifier.errors %}<span class="block text-sm text-rose-700">{{ error }}</span>{% endfor %}
                             <span class="block text-xs text-slate-500">{{ form.identifier.help_text }}</span>
                         </p>
+                        <p class="space-y-1">
+                            <label for="{{ form.arrival_time.id_for_label }}" class="block text-sm font-medium text-slate-700">{{ form.arrival_time.label }}</label>
+                            {{ form.arrival_time }}
+                            {% for error in form.arrival_time.errors %}<span class="block text-sm text-rose-700">{{ error }}</span>{% endfor %}
+                            <span class="block text-xs text-slate-500">{{ form.arrival_time.help_text }}</span>
+                        </p>
                         <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10">
                             {% icon "user-check" %} {% translate "Valider ma présence" %}
                         </button>
@@ -80,10 +86,20 @@
                                 <span class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">{{ checkin.trainer.initials }}</span>
                                 <div class="min-w-0">
                                     <p class="truncate text-sm font-semibold text-slate-900">{{ checkin.trainer.display_label }}</p>
-                                    <p class="text-xs text-slate-500">{% translate "Pointé à" %} {{ checkin.checked_in_at|date:"H:i" }}</p>
+                                    <p class="text-xs text-slate-500">
+                                        {% translate "Arrivée" %} : {{ checkin.arrival_time|time:"H:i"|default:checkin.checked_in_at|date:"H:i" }}
+                                        {% if checkin.scheduled_start %} · {% translate "Prévu" %} : {{ checkin.scheduled_start|time:"H:i" }}{% endif %}
+                                    </p>
+                                    {% if checkin.penalite %}
+                                    <p class="text-xs font-semibold text-rose-700">{% translate "Pénalité" %} : {{ checkin.penalite }} FCFA</p>
+                                    {% endif %}
                                 </div>
                             </div>
-                            <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">{% translate "Présent" %}</span>
+                            {% if checkin.retard_minutes > 0 %}
+                            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">{% translate "Retard" %} {{ checkin.retard_minutes }} min</span>
+                            {% else %}
+                            <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">{% translate "À l'heure" %}</span>
+                            {% endif %}
                         </div>
                         {% empty %}
                         <p class="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{% translate "Aucun formateur pointé pour le moment." %}</p>

@@ -154,3 +154,85 @@ class TrainerCheckInTests(BusinessTestBase):
                 page = self.client_for(utilisateur).get(reverse(CHECKIN_URL))
                 self.assertEqual(page.status_code, 200)
                 self.assertContains(page, autre.display_label)
+
+
+class EmploiDuTempsEtRetardTests(BusinessTestBase):
+    def setUp(self):
+        self.formateur.generate_internal_code(RoleKey.FORMATEUR)
+        self.formateur.save(update_fields=['internal_code'])
+        self.kiosk = self.client_for(self.assistant)
+        self.emploi_url = reverse('core:dashboard:emploi-du-temps')
+
+    def test_emploi_du_temps_affiche_les_creneaux(self):
+        import datetime as dt
+
+        jour = timezone.localdate().weekday()
+        self.session.weekdays = str(jour)
+        self.session.start_time = dt.time(8, 0)
+        self.session.end_time = dt.time(10, 0)
+        self.session.save(update_fields=['weekdays', 'start_time', 'end_time'])
+        rep = self.kiosk.get(self.emploi_url)
+        self.assertEqual(rep.status_code, 200)
+        self.assertContains(rep, '08:00')
+        self.assertContains(rep, self.course.title)
+
+    def test_retard_calcule_penalite_apres_tolerance(self):
+        import datetime as dt
+
+        from core.periodes import (
+            PENALITE_RETARD_PAR_MINUTE, TOLERANCE_RETARD_MINUTES,
+        )
+        from core.utils import salaire_formateur
+
+        jour = timezone.localdate().weekday()
+        self.session.formateurs.add(self.formateur)
+        self.session.weekdays = str(jour)
+        self.session.start_time = dt.time(8, 0)
+        self.session.end_time = dt.time(10, 0)
+        self.session.save(update_fields=['weekdays', 'start_time', 'end_time'])
+
+        retard = 25
+        arrivee = (dt.datetime.combine(timezone.localdate(), dt.time(8, 0))
+                   + dt.timedelta(minutes=retard)).time()
+        rep = self.kiosk.post(
+            reverse(CHECKIN_URL),
+            {
+                'name': self.formateur.get_full_name(),
+                'identifier': self.formateur.internal_code,
+                'arrival_time': arrivee.strftime('%H:%M'),
+            },
+        )
+        self.assertEqual(rep.status_code, 302)
+        pointage = TrainerCheckIn.objects.get(
+            trainer=self.formateur, date=timezone.localdate())
+        self.assertEqual(pointage.scheduled_start, dt.time(8, 0))
+        self.assertEqual(pointage.retard_minutes, retard)
+        self.assertEqual(
+            pointage.penalite,
+            (retard - TOLERANCE_RETARD_MINUTES) * PENALITE_RETARD_PAR_MINUTE,
+        )
+        self.assertEqual(salaire_formateur(self.formateur)['penalites'],
+                         pointage.penalite)
+
+    def test_pointage_dans_la_tolerance_sans_penalite(self):
+        import datetime as dt
+
+        jour = timezone.localdate().weekday()
+        self.session.formateurs.add(self.formateur)
+        self.session.weekdays = str(jour)
+        self.session.start_time = dt.time(8, 0)
+        self.session.end_time = dt.time(10, 0)
+        self.session.save(update_fields=['weekdays', 'start_time', 'end_time'])
+
+        self.kiosk.post(
+            reverse(CHECKIN_URL),
+            {
+                'name': self.formateur.get_full_name(),
+                'identifier': self.formateur.internal_code,
+                'arrival_time': '08:05',
+            },
+        )
+        pointage = TrainerCheckIn.objects.get(
+            trainer=self.formateur, date=timezone.localdate())
+        self.assertEqual(pointage.retard_minutes, 5)
+        self.assertEqual(pointage.penalite, 0)

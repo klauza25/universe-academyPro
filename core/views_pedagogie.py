@@ -299,6 +299,33 @@ def lesson_edit(request, lesson_id):
 # ---------------------------------------------------------------------------
 
 @role_required(*PEDAGOGY_ROLES)
+def emploi_du_temps(request):
+    """Emploi du temps hebdomadaire des groupes (jours et horaires)."""
+    sessions = (
+        CourseSession.objects.exclude(weekdays='')
+        .filter(start_time__isnull=False)
+        .select_related('course')
+        .prefetch_related('formateurs')
+        .order_by('start_time', 'course__title')
+    )
+    jours = [
+        (0, _('Lundi')), (1, _('Mardi')), (2, _('Mercredi')),
+        (3, _('Jeudi')), (4, _('Vendredi')), (5, _('Samedi')),
+        (6, _('Dimanche')),
+    ]
+    par_jour = {index: [] for index, _libelle in jours}
+    for session in sessions:
+        for jour in session.jours_semaine:
+            par_jour[jour].append(session)
+    return render(request, 'dashboard/pedagogie/emploi_du_temps.html', {
+        'jours': jours,
+        'par_jour': par_jour,
+        'total_seances': sessions.count(),
+        'can_manage': request.user.has_any_role(*GROUP_MANAGE_ROLES),
+    })
+
+
+@role_required(*PEDAGOGY_ROLES)
 def course_session_list(request):
     sessions = _my_sessions(request.user).select_related(
         'course'
@@ -1353,6 +1380,28 @@ def student_attendance(request):
     })
 
 
+def _retard_formateur(formateur, date, arrivee):
+    """Calcule (heure de début prévue, minutes de retard, pénalité FCFA)."""
+    from .periodes import PENALITE_RETARD_PAR_MINUTE, TOLERANCE_RETARD_MINUTES
+
+    débuts = [
+        heure for heure in (
+            s.heure_debut_ce_jour(date)
+            for s in CourseSession.objects.filter(formateurs=formateur).distinct()
+        )
+        if heure
+    ]
+    if not débuts or arrivee is None:
+        return None, 0, 0
+    prévu = min(débuts)
+    minutes = max(
+        0, (arrivee.hour * 60 + arrivee.minute)
+        - (prévu.hour * 60 + prévu.minute)
+    )
+    penalite = max(0, minutes - TOLERANCE_RETARD_MINUTES) * PENALITE_RETARD_PAR_MINUTE
+    return prévu, minutes, penalite
+
+
 @role_required('DIRECTION', 'ASSISTANT_ADMIN', 'RESP_PEDA')
 @require_http_methods(['GET', 'POST'])
 def trainer_checkin(request):
@@ -1368,10 +1417,19 @@ def trainer_checkin(request):
     if request.method == 'POST' and form.is_valid():
         formateur = form.cleaned_data['trainer']
         today = timezone.localdate()
+        arrivee = form.cleaned_data.get('arrival_time') or timezone.localtime().time()
+        prevu, retard, penalite = _retard_formateur(formateur, today, arrivee)
         pointage, cree = TrainerCheckIn.objects.get_or_create(
             trainer=formateur, date=today,
+            defaults={
+                'arrival_time': arrivee,
+                'scheduled_start': prevu,
+                'retard_minutes': retard,
+                'penalite': penalite,
+            },
         )
-        heure = timezone.localtime(pointage.checked_in_at).strftime('%H:%M')
+        heure = (pointage.arrival_time or timezone.localtime(pointage.checked_in_at).time()
+                 ).strftime('%H:%M')
         if cree:
             log_audit(
                 request, 'TRAINER_CHECK_IN', 'TrainerCheckIn',
@@ -1380,14 +1438,23 @@ def trainer_checkin(request):
                     'trainer': formateur.display_label,
                     'trainer_id': str(formateur.pk),
                     'date': today.isoformat(),
+                    'arrival_time': heure,
+                    'retard_minutes': retard,
+                    'penalite': penalite,
                 },
             )
-            messages.success(
-                request,
-                _("Présence de %(nom)s validée à %(heure)s. Bon cours !") % {
-                    'nom': formateur.display_label, 'heure': heure,
-                },
-            )
+            texte = _("Présence de %(nom)s validée à %(heure)s. Bon cours !") % {
+                'nom': formateur.display_label, 'heure': heure,
+            }
+            if retard > 0:
+                texte += " " + _(
+                    "Retard de %(min)s min (prévu à %(prevu)s) : pénalité %(pen)s FCFA."
+                ) % {
+                    'min': retard,
+                    'prevu': prevu.strftime('%H:%M') if prevu else '—',
+                    'pen': penalite,
+                }
+            messages.success(request, texte)
         else:
             messages.info(
                 request,

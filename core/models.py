@@ -470,6 +470,57 @@ class PasswordResetRequest(models.Model):
         )
 
 
+class SourceClasseur(models.Model):
+    """Une source de données pour la synchronisation : fichier déposé ou URL
+    d'un Google Sheet à récupérer automatiquement.
+    """
+
+    class Genre(models.TextChoices):
+        URL = 'URL', _("URL d'un Google Sheet")
+        FICHIER = 'FICHIER', _("Fichier .xlsx déposé")
+
+    label = models.CharField(max_length=150, blank=True)
+    genre = models.CharField(
+        max_length=10, choices=Genre.choices, default=Genre.URL
+    )
+    url = models.URLField(max_length=1000, blank=True)
+    fichier = models.FileField(
+        upload_to='sources_classeurs/', blank=True,
+        validators=[FileExtensionValidator(['xlsx'])],
+    )
+    actif = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='created_sources_classeurs',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    last_sync_at = models.DateTimeField(null=True, blank=True)
+    last_sync_note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = 'sources_classeurs'
+        ordering = ['genre', 'label', 'id']
+
+    def __str__(self):
+        return self.label or self.url or self.fichier.name or f'Source #{self.pk}'
+
+    @property
+    def identifiant_google(self):
+        """Extrait l'ID du classeur depuis une URL Google Sheets ou un ID nu."""
+        import re
+
+        valeur = (self.url or '').strip()
+        if not valeur:
+            return ''
+        correspondance = re.search(r'/spreadsheets/d/([a-zA-Z0-9_-]+)', valeur)
+        if correspondance:
+            return correspondance.group(1)
+        if re.fullmatch(r'[a-zA-Z0-9_-]{30,}', valeur):
+            return valeur
+        return ''
+
+
 class AcademicYear(models.Model):
     """Une année académique, posée par la direction.
 
@@ -700,6 +751,13 @@ class CourseSession(models.Model):
         help_text=_("Mensualité propre à ce groupe ; peut varier d'une formation à l'autre."),
         validators=[MinValueValidator(0)],
     )
+    weekdays = models.CharField(
+        max_length=20, blank=True,
+        verbose_name=_("Jours de cours"),
+        help_text=_("Indices 0=Lundi à 6=Dimanche, séparés par des virgules (ex. 0,2,4)."),
+    )
+    start_time = models.TimeField(null=True, blank=True, verbose_name=_("Heure de début"))
+    end_time = models.TimeField(null=True, blank=True, verbose_name=_("Heure de fin"))
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.PLANNED
     )
@@ -729,6 +787,31 @@ class CourseSession(models.Model):
         if self.monthly_fee_amount is not None:
             return self.monthly_fee_amount
         return self.course.monthly_fee_amount
+
+    @property
+    def jours_semaine(self):
+        """Liste des indices de jours (0=Lundi … 6=Dimanche)."""
+        try:
+            return sorted({
+                int(part.strip()) for part in (self.weekdays or '').split(',')
+                if part.strip().isdigit() and 0 <= int(part.strip()) <= 6
+            })
+        except ValueError:
+            return []
+
+    @property
+    def libelle_jours(self):
+        noms = ('Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim')
+        return ', '.join(noms[j] for j in self.jours_semaine)
+
+    def cours_ce_jour(self, date):
+        return date.weekday() in self.jours_semaine
+
+    def heure_debut_ce_jour(self, date):
+        """Heure de début prévue à une date donnée, ou None."""
+        if self.start_time and self.cours_ce_jour(date):
+            return self.start_time
+        return None
 
     def billing_periods(self, starts_at=None, ends_at=None):
         # L'import garde les paiements déjà encaissés avant novembre 2026, mais
@@ -1043,6 +1126,17 @@ class TrainerCheckIn(models.Model):
         _("Date du pointage"), default=timezone.localdate, db_index=True,
     )
     checked_in_at = models.DateTimeField(_("Pointé à"), auto_now_add=True)
+    arrival_time = models.TimeField(
+        _("Heure d'arrivée"), null=True, blank=True,
+        help_text=_("Heure réelle d'arrivée du formateur, saisie au pointage."),
+    )
+    scheduled_start = models.TimeField(
+        _("Heure de début prévue"), null=True, blank=True,
+    )
+    retard_minutes = models.PositiveIntegerField(default=0)
+    penalite = models.PositiveIntegerField(
+        default=0, verbose_name=_("Pénalité de retard (FCFA)"),
+    )
 
     class Meta:
         db_table = 'trainer_check_ins'

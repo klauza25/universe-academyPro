@@ -1,0 +1,120 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui i18n %}
+
+{% block title %}{% translate "Sources des classeurs" %} — {{ plateforme.nom }}{% endblock %}
+{% block sidebar_nav %}{% include "dashboard/admin/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{% translate "Sources des classeurs" %}</h1>
+        <p class="ua-page-sub">{% translate "Déposez des fichiers .xlsx ou renseignez des URLs Google Sheets pour mettre à jour la base." %}</p>
+    </div>
+    <form method="post" action="{% url 'core:dashboard:synchronisation-classeurs' %}">
+        {% csrf_token %}
+        <button type="submit" class="ua-btn ua-btn-primary">{% icon "refresh-cw" %} {% translate "Synchroniser maintenant" %}</button>
+    </form>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-5">
+    <section class="ua-card ua-card-pad">
+        <h2 class="ua-section-title mb-1">{% translate "URL d'un Google Sheet" %}</h2>
+        <p class="text-xs ua-muted mb-4">{% translate "L'application récupère automatiquement le classeur à chaque synchronisation." %}</p>
+        <form method="post" action="{% url 'core:dashboard:source-ajouter-url' %}" class="space-y-3">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs ua-muted mb-1">{% translate "Libellé (facultatif)" %}</label>
+                <input type="text" name="label" maxlength="150" placeholder="{% translate 'Ex. Journal de caisse' %}"
+                       class="w-full px-3 py-2 rounded-xl border text-sm" style="border-color:#e6e7f5;">
+            </div>
+            <div>
+                <label class="block text-xs ua-muted mb-1">{% translate "URL du classeur" %}</label>
+                <input type="url" name="url" required placeholder="https://docs.google.com/spreadsheets/d/…/edit"
+                       class="w-full px-3 py-2 rounded-xl border text-sm" style="border-color:#e6e7f5;">
+            </div>
+            <button type="submit" class="ua-btn ua-btn-primary ua-btn-sm">{% icon "plus" %} {% translate "Ajouter l'URL" %}</button>
+        </form>
+    </section>
+
+    <section class="ua-card ua-card-pad">
+        <h2 class="ua-section-title mb-1">{% translate "Fichier .xlsx à déposer" %}</h2>
+        <p class="text-xs ua-muted mb-4">{% translate "Pour charger manuellement un classeur mis à jour (journal ou élèves)." %}</p>
+        <form method="post" action="{% url 'core:dashboard:source-ajouter-fichier' %}" enctype="multipart/form-data" class="space-y-3">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs ua-muted mb-1">{% translate "Libellé (facultatif)" %}</label>
+                <input type="text" name="label" maxlength="150" placeholder="{% translate 'Ex. Gestion des étudiants' %}"
+                       class="w-full px-3 py-2 rounded-xl border text-sm" style="border-color:#e6e7f5;">
+            </div>
+            <div>
+                <label class="block text-xs ua-muted mb-1">{% translate "Fichier" %}</label>
+                <input type="file" name="fichier" accept=".xlsx" required
+                       class="w-full px-3 py-2 rounded-xl border text-sm" style="border-color:#e6e7f5;">
+            </div>
+            <button type="submit" class="ua-btn ua-btn-primary ua-btn-sm">{% icon "download" %} {% translate "Déposer le fichier" %}</button>
+        </form>
+    </section>
+</div>
+
+<section class="ua-card overflow-hidden">
+    <div class="ua-table-wrap">
+        <table class="ua-table">
+            <thead>
+                <tr>
+                    <th>{% translate "Type" %}</th>
+                    <th>{% translate "Source" %}</th>
+                    <th>{% translate "État" %}</th>
+                    <th>{% translate "Dernière synchronisation" %}</th>
+                    <th class="text-right"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for source in sources %}
+                <tr>
+                    <td>
+                        {% if source.genre == 'URL' %}
+                        <span class="ua-badge ua-badge-indigo">{% translate "URL" %}</span>
+                        {% else %}
+                        <span class="ua-badge ua-badge-green">{% translate "Fichier" %}</span>
+                        {% endif %}
+                    </td>
+                    <td class="min-w-0">
+                        <p class="ua-cell-title break-all">{{ source.label|default:source }}</p>
+                        <p class="ua-cell-sub break-all">
+                            {% if source.genre == 'URL' %}{{ source.url }}{% else %}{{ source.fichier.name }}{% endif %}
+                        </p>
+                    </td>
+                    <td>
+                        {% if source.actif %}<span class="ua-badge ua-badge-green">{% translate "Active" %}</span>
+                        {% else %}<span class="ua-badge ua-badge-slate">{% translate "Désactivée" %}</span>{% endif %}
+                    </td>
+                    <td class="ua-muted text-xs">
+                        {% if source.last_sync_at %}{{ source.last_sync_at|date:"d/m/Y H:i" }}{% else %}—{% endif %}
+                    </td>
+                    <td class="text-right whitespace-nowrap">
+                        <div class="flex flex-wrap gap-2 justify-end">
+                            <form method="post" action="{% url 'core:dashboard:source-action' source.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle">
+                                <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm">
+                                    {% if source.actif %}{% translate "Désactiver" %}{% else %}{% translate "Activer" %}{% endif %}
+                                </button>
+                            </form>
+                            <form method="post" action="{% url 'core:dashboard:source-action' source.id %}"
+                                  onsubmit="return confirm('{% translate "Supprimer cette source ?" %}')">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete">
+                                <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm text-rose-600">{% translate "Supprimer" %}</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="ua-empty">{% translate "Aucune source configurée : les classeurs par défaut sont utilisés." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
