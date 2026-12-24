@@ -134,6 +134,14 @@ dashboard_urlpatterns = [
          name='alertes-seuils'),
     path('alertes-seuils/<int:seuil_id>/',
          views_alertes.seuil_modifier, name='seuil-modifier'),
+    # Alias de compatibilité avec le préfixe doublé publié avant correction :
+    # les liens déjà ouverts ou mis en favori continuent de fonctionner.
+    path('dashboard/controle-abonnement/', views_abonnement.controle_abonnement,
+         name='controle-abonnement-legacy'),
+    path('dashboard/alertes-seuils/', views_alertes.alertes_seuils,
+         name='alertes-seuils-legacy'),
+    path('dashboard/alertes-seuils/<int:seuil_id>/',
+         views_alertes.seuil_modifier, name='seuil-modifier-legacy'),
     path('reglages/annees-academiques/', views_reglages.annee_academique_list,
          name='academic-years'),
     path('reglages/annees-academiques/<uuid:year_id>/',
