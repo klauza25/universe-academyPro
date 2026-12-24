@@ -429,6 +429,7 @@ html {
     transition: color 0.18s ease, transform 0.18s ease;
     position: relative;
     overflow: visible;
+    flex: none;
     border: 0;
     cursor: pointer;
 }
@@ -1424,7 +1425,7 @@ html[data-son="off"] .ua-son-actif { display: none; }
    quand la file est vide, jamais quand le délai est écoulé. Le panneau est un
    <details>, donc le rappel reste consultable sans JavaScript. */
 
-.ua-cloche { position: relative; }
+.ua-cloche { position: relative; flex: none; }
 
 .ua-cloche-btn { list-style: none; cursor: pointer; overflow: visible; }
 .ua-cloche-btn::-webkit-details-marker { display: none; }
@@ -1455,11 +1456,11 @@ html[data-son="off"] .ua-son-actif { display: none; }
 }
 
 .ua-cloche-pastille {
-    background: var(--ua-tone-rose-fg, #e11d48);
+    background: #e11d48;
 }
 
 .ua-compte-badge {
-    background: var(--ua-brand, #5b5bf6);
+    background: #5b5bf6;
 }
 
 .ua-cloche-panneau {
@@ -1752,6 +1753,15 @@ html[data-theme="dark"] [style*="background:#fff"] { background-color: var(--ua-
 
     .ua-search {
         flex: 1 1 220px;
+    }
+
+    .ua-chip,
+    .ua-topbar-secondaire {
+        display: none;
+    }
+
+    .ua-theme-toggle {
+        display: inline-grid;
     }
 
     .ua-topbar-right {

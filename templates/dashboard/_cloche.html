@@ -9,8 +9,8 @@
              title="{% translate 'Tâches en attente' %}"
              aria-label="{% translate 'Voir les tâches en attente' %}">
         {% icon "bell" %}
+        {% if total %}<span class="ua-cloche-pastille">{{ total }}</span>{% endif %}
     </summary>
-    {% if total %}<span class="ua-cloche-pastille">{{ total }}</span>{% endif %}
 
     <div class="ua-cloche-panneau">
         <section id="ua-cloche-tasks" {% if not taches %}hidden{% endif %}>

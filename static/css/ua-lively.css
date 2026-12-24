@@ -413,6 +413,10 @@ body {
 /* ---- OnDes clics et étincelles ------------------------------------------- */
 
 .ua-ripple-host { position: relative; overflow: hidden; }
+/* Les pastilles de la barre (messagerie, notifications) débordent volontairement
+   de l'icône : ne pas les rogner avec le border-radius du bouton ripple. */
+.ua-ripple-host.ua-icon-btn,
+.ua-ripple-host.ua-cloche-btn { overflow: visible; }
 
 .ua-ripple {
     position: absolute;
