@@ -237,6 +237,48 @@ html {
     padding-top: 0;
 }
 
+.ua-nav-group {
+    border-top: 1px solid color-mix(in srgb, var(--ua-nav-label) 18%, transparent);
+    padding: 4px 0;
+}
+
+.ua-nav-group:first-of-type {
+    border-top: 0;
+}
+
+.ua-nav-group summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 8px 12px;
+    color: var(--ua-nav-label);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    user-select: none;
+}
+
+.ua-nav-group summary::-webkit-details-marker {
+    display: none;
+}
+
+.ua-nav-group summary::after {
+    content: "+";
+    float: right;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.ua-nav-group[open] summary::after {
+    content: "−";
+}
+
+.ua-nav-group-links {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
 .ua-nav-link {
     display: flex;
     align-items: center;
@@ -1550,6 +1592,184 @@ html[data-son="off"] .ua-son-actif { display: none; }
 }
 
 .ua-cloche-lire { width: 100%; justify-content: center; }
+
+/* ---------------------------------------------------------------------------
+   Animations d'entrée des éléments — chaque bloc de la page apparaît
+   légèrement décalé dans le temps pour un effet de cascade douce.
+--------------------------------------------------------------------------- */
+
+.ua-enter {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: uaEnter 0.5s ease-out forwards;
+}
+
+.ua-enter:nth-child(1) { animation-delay: 0.05s; }
+.ua-enter:nth-child(2) { animation-delay: 0.1s; }
+.ua-enter:nth-child(3) { animation-delay: 0.15s; }
+.ua-enter:nth-child(4) { animation-delay: 0.2s; }
+.ua-enter:nth-child(5) { animation-delay: 0.25s; }
+.ua-enter:nth-child(6) { animation-delay: 0.3s; }
+.ua-enter:nth-child(7) { animation-delay: 0.35s; }
+.ua-enter:nth-child(8) { animation-delay: 0.4s; }
+.ua-enter:nth-child(9) { animation-delay: 0.45s; }
+.ua-enter:nth-child(10) { animation-delay: 0.5s; }
+
+@keyframes uaEnter {
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Carte survolée : soulève légèrement, accentue l'ombre. */
+.ua-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 48px var(--ua-shadow);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.ua-card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+/* Bouton primaire : micro-interaction au clic. */
+.ua-btn:active {
+    transform: translateY(0) scale(0.97);
+}
+
+/* Badge qui pulse doucement quand il porte un nombre. */
+.ua-badge.pulse {
+    animation: uaPulseBadge 2s ease-in-out infinite;
+}
+
+@keyframes uaPulseBadge {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.06); opacity: 0.85; }
+}
+
+/* Squelette de chargement pour les listes et cartes. */
+.ua-skeleton {
+    background: linear-gradient(90deg, var(--ua-line) 25%, #ffffff 50%, var(--ua-line) 75%);
+    background-size: 200% 100%;
+    animation: uaShimmer 1.6s infinite;
+    border-radius: 8px;
+}
+
+@keyframes uaShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Pied de page des cartes : un peu d'espace au-dessus. */
+.ua-card-footer {
+    border-top: 1px solid var(--ua-line);
+    padding-top: 14px;
+    margin-top: 14px;
+    color: var(--ua-muted);
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+/* Champ de formulaire avec icône à gauche. */
+.ua-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.ua-input-group .ua-icon {
+    position: absolute;
+    left: 14px;
+    color: var(--ua-muted);
+    pointer-events: none;
+}
+
+.ua-input-group input {
+    padding-left: 42px;
+}
+
+/* Carte d'action rapide : icône centrée, titre dessous. */
+.ua-quick-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 16px;
+    border-radius: 18px;
+    background: var(--ua-surface);
+    border: 1px solid var(--ua-line);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.ua-quick-action:hover {
+    background: var(--ua-surface-hover);
+    border-color: var(--ua-brand);
+    transform: translateY(-3px);
+}
+
+.ua-quick-action .ua-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: var(--ua-brand-soft);
+    color: var(--ua-brand-dark);
+}
+
+/* Progress bar avec animation de remplissage. */
+.ua-progress-anim > span {
+    animation: uaFill 1.2s ease-out forwards;
+}
+
+@keyframes uaFill {
+    from { width: 0; }
+    to { width: var(--ua-progress-width, 0); }
+}
+
+/* Toast qui entre avec un petit rebond. */
+.ua-toasts.is-arme .ua-toast {
+    animation: uaToastIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes uaToastIn {
+    0% { opacity: 0; transform: translateY(14px) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Bouton d'état (chargement) : spinner intégré. */
+.ua-btn-loading {
+    position: relative;
+    color: transparent !important;
+}
+
+.ua-btn-loading::after {
+    content: '';
+    position: absolute;
+    inset: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: uaSyncSpin 0.8s linear infinite;
+}
+
+/* Médias réduits : couper les animations. */
+@media (prefers-reduced-motion: reduce) {
+    .ua-enter,
+    .ua-card:hover,
+    .ua-quick-action:hover,
+    .ua-badge.pulse,
+    .ua-skeleton,
+    .ua-progress-anim > span,
+    .ua-toasts.is-arme .ua-toast,
+    .ua-btn-loading::after {
+        animation: none !important;
+        transform: none !important;
+    }
+    .ua-card:hover { box-shadow: 0 16px 36px var(--ua-shadow); }
+}
 
 /* ---------------------------------------------------------------------------
    Utilitaires Tailwind utilisés tels quels dans les gabarits.

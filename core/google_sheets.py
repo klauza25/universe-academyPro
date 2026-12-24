@@ -464,3 +464,51 @@ def _cellule_texte(valeur):
     if isinstance(valeur, str) and valeur.startswith('='):
         return "'" + valeur
     return valeur
+
+
+# ----------------------------------------------------------------------
+# Lecture directe d'un onglet via l'API Sheets (sans passer par un .xlsx)
+# ----------------------------------------------------------------------
+def lire_onglet(feuille_id: str, onglet: str,
+                credentials: str | os.PathLike | None = None,
+                plage: str | None = None) -> list[list]:
+    """Lit les valeurs brutes d'un onglet Google Sheet via l'API Sheets.
+
+    Retourne une liste de lignes, chaque ligne étant une liste de cellules.
+    Nécessite un compte de service (la feuille doit être partagée avec son
+    client_email, ou être publique en lecture).
+
+    Cette lecture directe contourne le téléchargement .xlsx : un onglet
+    absent ou renommé dans l'export classeur est ici détecté proprement
+    plutôt que de faire classer le classeur comme ``inconnu``.
+    """
+    from google.auth.transport.requests import AuthorizedSession
+    from google.oauth2 import service_account
+
+    chemin = chemin_identifiants(credentials)
+    if chemin is None:
+        raise AccesRefuse(
+            'Aucun compte de service trouvé pour lire l\'onglet. Déposez le '
+            f'JSON à {DEFAULT_CREDENTIALS} ou passez --credentials.'
+        )
+
+    identifiants = service_account.Credentials.from_service_account_file(
+        str(chemin), scopes=SCOPES,
+    )
+    session = AuthorizedSession(identifiants)
+
+    intervalle = f'{quote(onglet, safe="")}!{plage}' if plage \
+        else quote(onglet, safe="")
+
+    reponse = session.get(
+        f'{API_SHEETS}/{feuille_id}/values/{intervalle}',
+        params={'valueRenderOption': 'FORMATTED_VALUE'}, timeout=60,
+    )
+    if reponse.status_code in (401, 403):
+        raise AccesRefuse(
+            f'Le compte de service n\'a pas accès à l\'onglet « {onglet} » '
+            f'de la feuille {feuille_id} (HTTP {reponse.status_code}). '
+            'Partagez la feuille avec le client_email du compte de service.'
+        )
+    reponse.raise_for_status()
+    return reponse.json().get('values', [])

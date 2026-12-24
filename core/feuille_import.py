@@ -19,6 +19,8 @@ import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from django.core.management.base import CommandError
+from django.db import transaction
 from django.utils import timezone
 
 from core.models import (CashTransaction, Course, Enrollment, Payment,
@@ -144,9 +146,21 @@ def lire(classeur) -> list[Ligne]:
     feuilles = openpyxl.load_workbook(classeur, data_only=True)
     if ONGLET not in feuilles.sheetnames:
         raise ValueError(f"onglet {ONGLET} absent de {classeur}")
+    valeurs = list(feuilles[ONGLET].values)
+    return lire_valeurs(valeurs)
+
+
+def lire_valeurs(valeurs: list) -> list[Ligne]:
+    """Construit les lignes du journal depuis des valeurs brutes (listes de
+    cellules), par exemple lues directement depuis l'API Google Sheets.
+
+    Même contrat que ``lire`` : ligne 5 = première ligne de données, 10
+    colonnes A–J (Date, Opération, Libellé, Intitulé, Mois payé, De l'année,
+    Montant, Commentaires, Noms & Prénoms, Formation).
+    """
     lignes = []
     dernier_jour = None
-    for rang, rude in enumerate(list(feuilles[ONGLET].values)[PREMIERE_LIGNE - 1:], PREMIERE_LIGNE):
+    for rang, rude in enumerate(valeurs[PREMIERE_LIGNE - 1:], PREMIERE_LIGNE):
         cells = list(rude) + [None] * 10
         date, operation, libelle, intitule, mois, annee, montant, commentaire, nom, formation = cells[:10]
         # Une ligne sans date prolonge celle du dessus : le journal ne répète
@@ -452,3 +466,113 @@ def decrire(plan: Plan, stdout, style) -> None:
         stdout.write(f'    {motif:<34} {nombre:>4}')
     for motif, rang, detail in plan.ecarts[:12]:
         stdout.write(f'      ligne {rang} — {motif} : {detail}')
+
+
+# ----------------------------------------------------------------------
+# Écriture en base : extraite des commandes pour être réutilisable
+# depuis n'importe quel point d'entrée (fichier local, Google Sheet, etc.)
+# ----------------------------------------------------------------------
+class Ecriture:
+    """Résultat d'une écriture de plan dans la base."""
+
+    def __init__(self) -> None:
+        self.paiements = 0
+        self.entrees = 0
+        self.sorties = 0
+        self.periodes = 0
+        self.montant = 0
+        self.futures = 0
+
+
+def ecrire(plan, agent, caisse, categories) -> Ecriture:
+    """Écrit un Plan réconcilié dans la base, de manière atomique.
+
+    C'est la même logique que celle de ``importer_feuille``, facteurisée pour
+    pouvoir être appelée depuis une lecture directe de Google Sheet (sans
+    passer par un fichier .xlsx intermédiaire).
+
+    Retourne un objet `Ecriture` avec les compteurs. Lève `CommandError` si
+    le solde de la caisse finirait sous zéro.
+    """
+    caisse_apres = solde_apres_ecriture(caisse, plan)
+    if caisse_apres < 0:
+        raise CommandError(
+            'écriture refusée : « '
+            f'{caisse.name} » finirait à '
+            f'{_fcfa(caisse_apres)} après '
+            f'{_fcfa(plan.montant_sorties)} de sorties pour '
+            f'{_fcfa(plan.montant_recettes)} d\'entrées. Choisissez la '
+            'caisse réellement débitée (--caisse) ou enregistrez d\'abord la '
+            'recette qui alimente ce portefeuille.'
+        )
+
+    ecrits = Ecriture()
+    with transaction.atomic():
+        for dossier, ligne, periode in plan.paiements:
+            _paiement(dossier, ligne, periode, agent, caisse,
+                      categories[ligne.categorie], ecrits)
+        for nom_categorie, ligne, ___ in plan.operations:
+            _operation(nom_categorie, ligne, agent, caisse,
+                       categories[nom_categorie], ecrits)
+        for pk_paiement, annee, mois in plan.periodes:
+            Payment.objects.filter(pk=pk_paiement).update(
+                period_year=annee, period_month=mois)
+            ecrits.periodes += 1
+    return ecrits
+
+
+def _paiement(dossier, ligne, periode, agent, caisse, categorie,
+              ecrits: Ecriture) -> None:
+    instant = instant_de(ligne)
+    paye = Payment.objects.create(
+        enrollment=dossier, amount=ligne.montant,
+        method=Payment.Method.CASH, status=Payment.Status.COMPLETED,
+        paid_at=instant, recorded_by=agent, motif=ligne.motif,
+        period_year=periode[0] if periode else None,
+        period_month=periode[1] if periode else None,
+        note=(f'{MARQUE_FEUILLE} : ligne {ligne.rang}'
+              + (f' | {ligne.commentaire}' if ligne.commentaire else '')),
+    )
+    cash = CashTransaction.objects.create(
+        tx_type=CashTransaction.Type.IN, category=categorie,
+        label=f'{ligne.libelle} {dossier.student.display_label}',
+        description=(f'{dossier.session.course.title} — '
+                     f'{MARQUE_FEUILLE} : ligne {ligne.rang}'),
+        amount=ligne.montant, currency='XAF', occurred_at=instant,
+        account=caisse, method=Payment.Method.CASH,
+        counterparty=dossier.student.display_label,
+        status=CashTransaction.Status.VALIDATED, created_by=agent,
+        note=f'{MARQUE_FEUILLE} : ligne {ligne.rang}',
+    )
+    paye.transaction = cash
+    paye.save(update_fields=['transaction'])
+    ecrits.paiements += 1
+    ecrits.entrees += 1
+    ecrits.montant += ligne.montant
+
+
+def _operation(nom_categorie, ligne, agent, caisse, categorie,
+               ecrits: Ecriture) -> None:
+    instant = instant_de(ligne)
+    sens = (CashTransaction.Type.OUT if ligne.genre == 'depense'
+            else CashTransaction.Type.IN)
+    label = ' — '.join(v for v in (ligne.libelle, ligne.intitule) if v) \
+        or nom_categorie
+    CashTransaction.objects.create(
+        tx_type=sens, category=categorie, label=label[:200],
+        description=f'{MARQUE_FEUILLE} : ligne {ligne.rang}'
+                    + (f' | {ligne.commentaire}' if ligne.commentaire else ''),
+        amount=ligne.montant, currency='XAF', occurred_at=instant,
+        account=caisse, method=Payment.Method.CASH, counterparty=ligne.nom[:200],
+        status=CashTransaction.Status.VALIDATED, created_by=agent,
+        note=f'{MARQUE_FEUILLE} : ligne {ligne.rang}',
+    )
+    if sens == CashTransaction.Type.IN:
+        ecrits.entrees += 1
+    else:
+        ecrits.sorties += 1
+    ecrits.montant += ligne.montant
+
+
+def _fcfa(montant: int) -> str:
+    return f'{montant:,} FCFA'.replace(',', ' ')

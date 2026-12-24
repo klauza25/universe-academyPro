@@ -14,11 +14,10 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
 
 from core import feuille_import
-from core.models import (CashAccount, CashTransaction, Payment, TransactionCategory,
-                         User)
+from core.models import (CashAccount, CashTransaction, Payment,
+                         TransactionCategory, User)
 
 DEFAULT_CLASSEUR = 'feuille_source.xlsx'
 
@@ -75,92 +74,19 @@ class Command(BaseCommand):
         if not caisse:
             raise CommandError(f'caisse introuvable : {options["caisse"]}')
         categories = {t.name: t for t in TransactionCategory.objects.all()}
-        # Le lot entier se juge avant d'écrire : une caisse qui finirait sous
-        # zéro-signale un mauvais choix de caisse, et l'import n'invente pas de
-        # recette pour le boucher.
-        solde_apres = feuille_import.solde_apres_ecriture(caisse, plan)
-        if solde_apres < 0:
-            raise CommandError(
-                f'écriture refusée : « {caisse.name} » finirait à '
-                f'{self._fcfa(solde_apres)} après '
-                f'{self._fcfa(plan.montant_sorties)} de sorties pour '
-                f'{self._fcfa(plan.montant_recettes)} d’entrées. Choisissez la '
-                'caisse réellement débitée (--caisse) ou enregistrez d’abord la '
-                'recette qui alimente ce portefeuille.')
-        ecrits = {'paiements': 0, 'caisse': 0, 'montant': 0, 'sorties': 0, 'periodes': 0}
-        self._futures = 0
-        with transaction.atomic():
-            for dossier, ligne, periode in plan.paiements:
-                self._paiement(dossier, ligne, periode, agent, caisse,
-                               categories[ligne.categorie], ecrits)
-            for nom_categorie, ligne, ___ in plan.operations:
-                self._operation(nom_categorie, ligne, agent, caisse,
-                                categories[nom_categorie], ecrits)
-            for pk_paiement, annee, mois in plan.periodes:
-                Payment.objects.filter(pk=pk_paiement).update(period_year=annee,
-                                                              period_month=mois)
-                ecrits['periodes'] += 1
+
+        ecrits = feuille_import.ecrire(plan, agent, caisse, categories)
         self.stdout.write(self.style.SUCCESS(
-            f'Écrit : {ecrits["paiements"]} paiement(s) étudiant(s), '
-            f'{ecrits["caisse"]} entrée(s) et {ecrits["sorties"]} sortie(s) de caisse, '
-            f'{ecrits["periodes"]} mois complété(s) — '
-            f'{self._fcfa(ecrits["montant"])}.'))
-        if self._futures:
+            f'Écrit : {ecrits.paiements} paiement(s) étudiant(s), '
+            f'{ecrits.entrees} entrée(s) et {ecrits.sorties} sortie(s) de caisse, '
+            f'{ecrits.periodes} mois complété(s) — '
+            f'{self._fcfa(ecrits.montant)}.'))
+        if ecrits.futures:
             self.stdout.write(self.style.WARNING(
-                f'{self._futures} ligne(s) pointée(s) sur un mois à venir : '
+                f'{ecrits.futures} ligne(s) pointée(s) sur un mois à venir : '
                 'écriture(s) ramenée(s) au jour de l’import. Le mois réglé '
                 'reste celui du classeur, une caisse ne se date pas dans '
                 'l’avenir.'))
-
-    def _instant(self, ligne):
-        """L'écriture porte le jour de la ligne, jamais une date future."""
-        instant = feuille_import.instant_de(ligne)
-        if ligne.date and instant.date() != ligne.date.date():
-            self._futures += 1
-        return instant
-
-    def _paiement(self, dossier, ligne, periode, agent, caisse, categorie, ecrits) -> None:
-        instants = self._instant(ligne)
-        paye = Payment.objects.create(
-            enrollment=dossier, amount=ligne.montant, method=Payment.Method.CASH,
-            status=Payment.Status.COMPLETED, paid_at=instants, recorded_by=agent,
-            motif=ligne.motif, period_year=periode[0] if periode else None,
-            period_month=periode[1] if periode else None,
-            note=(f"{feuille_import.MARQUE_FEUILLE} : ligne {ligne.rang}"
-                  + (f' | {ligne.commentaire}' if ligne.commentaire else '')),
-        )
-        cash = CashTransaction.objects.create(
-            tx_type=CashTransaction.Type.IN, category=categorie,
-            label=f'{ligne.libelle} {dossier.student.display_label}',
-            description=(f'{dossier.session.course.title} — '
-                         f'{feuille_import.MARQUE_FEUILLE} : ligne {ligne.rang}'),
-            amount=ligne.montant, currency='XAF', occurred_at=instants, account=caisse,
-            method=Payment.Method.CASH, counterparty=dossier.student.display_label,
-            status=CashTransaction.Status.VALIDATED, created_by=agent,
-            note=f'{feuille_import.MARQUE_FEUILLE} : ligne {ligne.rang}',
-        )
-        paye.transaction = cash
-        paye.save(update_fields=['transaction'])
-        ecrits['paiements'] += 1
-        ecrits['caisse'] += 1
-        ecrits['montant'] += ligne.montant
-
-    def _operation(self, nom_categorie, ligne, agent, caisse, categorie, ecrits) -> None:
-        instants = self._instant(ligne)
-        sens = (CashTransaction.Type.OUT if ligne.genre == 'depense'
-                else CashTransaction.Type.IN)
-        label = ' — '.join(v for v in (ligne.libelle, ligne.intitule) if v) or nom_categorie
-        CashTransaction.objects.create(
-            tx_type=sens, category=categorie, label=label[:200],
-            description=f'{feuille_import.MARQUE_FEUILLE} : ligne {ligne.rang}'
-                        + (f' | {ligne.commentaire}' if ligne.commentaire else ''),
-            amount=ligne.montant, currency='XAF', occurred_at=instants, account=caisse,
-            method=Payment.Method.CASH, counterparty=ligne.nom[:200],
-            status=CashTransaction.Status.VALIDATED, created_by=agent,
-            note=f'{feuille_import.MARQUE_FEUILLE} : ligne {ligne.rang}',
-        )
-        ecrits['caisse' if sens == CashTransaction.Type.IN else 'sorties'] += 1
-        ecrits['montant'] += ligne.montant
 
     @staticmethod
     def _fcfa(montant: int) -> str:

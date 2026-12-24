@@ -150,15 +150,15 @@
         <main class="ua-content">
             {% block hero %}
             <section class="ua-hero">
-                <div class="ua-hero-content">
-                    <p class="ua-hero-eyebrow">
+                <div class="ua-hero-content ua-enter">
+                    <p class="ua-hero-eyebrow ua-enter">
                         {{ greeting }}{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %}
                     </p>
-                    <h1 class="ua-hero-title">{% block hero_title %}{% translate "Bienvenue sur votre espace" %}{% endblock %}</h1>
-                    <p class="ua-hero-text">
+                    <h1 class="ua-hero-title ua-enter">{% block hero_title %}{% translate "Bienvenue sur votre espace" %}{% endblock %}</h1>
+                    <p class="ua-hero-text ua-enter">
                         {% block hero_text %}{% translate "Voici l’essentiel de votre activité aujourd’hui." %}{% endblock %}
                     </p>
-                    <div class="ua-hero-actions">
+                    <div class="ua-hero-actions ua-enter">
                         {% block hero_actions %}{% endblock %}
                     </div>
                 </div>

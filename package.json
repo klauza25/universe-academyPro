@@ -4,6 +4,6 @@
     "css:watch": "npx tailwindcss -i ./static/css/input.css -o ./static/css/output.css --watch"
   },
   "devDependencies": {
-    "tailwindcss": "^3.4"
+    "tailwindcss": "^3.4.19"
   }
 }
