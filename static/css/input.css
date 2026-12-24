@@ -428,6 +428,7 @@ html {
     box-shadow: 0 12px 30px var(--ua-shadow);
     transition: color 0.18s ease, transform 0.18s ease;
     position: relative;
+    overflow: visible;
     border: 0;
     cursor: pointer;
 }
@@ -1433,7 +1434,10 @@ html[data-son="off"] .ua-son-actif { display: none; }
     color: var(--ua-ink);
 }
 
-.ua-cloche-pastille {
+/* Pastilles des icônes de la barre supérieure (messagerie, cloche) :
+   même taille, même décalage, liseré blanc et contraste fort. */
+.ua-cloche-pastille,
+.ua-compte-badge {
     position: absolute;
     z-index: 40;
     top: -6px;
@@ -1441,7 +1445,6 @@ html[data-son="off"] .ua-son-actif { display: none; }
     min-width: 22px;
     padding: 0 6px;
     border-radius: 999px;
-    background: var(--ua-tone-rose-fg, #e11d48);
     color: #fff;
     box-shadow: 0 0 0 3px var(--ua-surface), 0 4px 10px var(--ua-shadow-ink);
     font-size: 0.72rem;
@@ -1449,6 +1452,14 @@ html[data-son="off"] .ua-son-actif { display: none; }
     line-height: 20px;
     text-align: center;
     pointer-events: none;
+}
+
+.ua-cloche-pastille {
+    background: var(--ua-tone-rose-fg, #e11d48);
+}
+
+.ua-compte-badge {
+    background: var(--ua-brand, #5b5bf6);
 }
 
 .ua-cloche-panneau {
@@ -1874,21 +1885,7 @@ html[data-theme="dark"] [style*="background:#fff"] { background-color: var(--ua-
 
 .ua-lien-badge { position: relative; }
 
-.ua-compte-badge {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: var(--ua-badge-indigo-bg);
-    color: var(--ua-badge-indigo-fg);
-    box-shadow: 0 0 0 2px var(--ua-surface);
-    font-size: 0.66rem;
-    font-weight: 800;
-    line-height: 18px;
-    text-align: center;
-}
+
 
 .ua-chat-grille {
     display: grid;
