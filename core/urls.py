@@ -4,7 +4,7 @@ from . import (
     views, views_auth, views_legal, views_accueil, views_comptabilite,
     views_pedagogie, views_profile, views_reglages, views_secretariat,
     views_supervision, views_synchronisation, views_messagerie, views_pwa,
-    views_abonnement, views_alertes,
+    views_abonnement, views_alertes, views_salaire_formateur,
 )
 
 app_name = 'core'
@@ -240,10 +240,17 @@ dashboard_urlpatterns = [
     path('comptabilite/paiement/mois/', views_comptabilite.student_payment_months, name='payment-months'),
     path('comptabilite/recu/<uuid:payment_id>/', views_comptabilite.payment_receipt, name='payment-receipt'),
     path('comptabilite/salaires-formateurs/', views.salaires_formateurs, name='trainer-salaries'),
+    path('comptabilite/demandes-salaire/',
+         views_salaire_formateur.payout_requests_list, name='payout-requests'),
+    path('comptabilite/demandes-salaire/<uuid:demande_id>/',
+         views_salaire_formateur.payout_request_action,
+         name='payout-request-action'),
 
     # Responsable pédagogique / formateur / étudiant -------------------------
     path('responsable-pedagogique/', views.responsable_pedagogique_dashboard, name='resp-peda-dashboard'),
     path('formateur/', views.formateur_dashboard, name='formateur-dashboard'),
+    path('formateur/salaire/', views_salaire_formateur.trainer_wallet,
+         name='trainer-wallet'),
     path('etudiant/', views.etudiant_dashboard, name='etudiant-dashboard'),
     path('etudiant/groupes/', views_pedagogie.student_groups, name='student-groups'),
     path('etudiant/ressources/', views_pedagogie.student_resources, name='student-resources'),

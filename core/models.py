@@ -1533,6 +1533,46 @@ class SubscriptionGate(models.Model):
         return objet
 
 
+class TrainerPayoutRequest(models.Model):
+    """Demande de paiement du solde accumulé par un formateur (30 % encaissés)."""
+
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', _("En attente")
+        APPROVED = 'APPROVED', _("Approuvée")
+        PAID = 'PAID', _("Payée")
+        REJECTED = 'REJECTED', _("Refusée")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    trainer = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name='payout_requests')
+    amount = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
+        verbose_name=_("Montant demandé (FCFA)"),
+    )
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING)
+    estimate_at_request = models.PositiveIntegerField(default=0)
+    note = models.TextField(blank=True)
+    review_note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='reviewed_payout_requests')
+    paid_at = models.DateTimeField(null=True, blank=True)
+    transaction = models.OneToOneField(
+        'CashTransaction', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='trainer_payout')
+
+    class Meta:
+        db_table = 'trainer_payout_requests'
+        ordering = ['-created_at']
+        verbose_name = _("Demande de paiement de salaire")
+
+    def __str__(self):
+        return f"{self.trainer.display_label} — {self.amount} FCFA ({self.status})"  # i18n-exempt: données seules
+
+
 class PushSubscription(models.Model):
     """Abonnement Web Push d'un appareil (navigateur / PWA) pour un compte."""
 

@@ -1,0 +1,114 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui i18n %}
+
+{% block title %}{% translate "Mon salaire" %} — {{ plateforme.nom }}{% endblock %}
+{% block sidebar_nav %}{% include "dashboard/pedagogie/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{% translate "Mon solde et demande de paiement" %}</h1>
+        <p class="ua-page-sub">{% translate "30 % de chaque paiement validé des étudiants de vos groupes, même payé en retard." %}</p>
+    </div>
+    <a href="{% url 'core:dashboard:formateur-dashboard' %}" class="ua-btn ua-btn-ghost">{% translate "Retour" %}</a>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-5">
+    {% translate "Solde disponible" as lbl_disponible %}
+    {% translate "Total 30 % estimé" as lbl_total %}
+    {% translate "Déjà demandé / payé" as lbl_engage %}
+    {% translate "Pénalités de retard" as lbl_penalites %}
+    {% include "dashboard/_stat.html" with label=lbl_disponible value=solde.disponible icon="wallet" tone="green" hint=devise %}
+    {% include "dashboard/_stat.html" with label=lbl_total value=solde.salary icon="trending-up" tone="indigo" hint=devise %}
+    {% include "dashboard/_stat.html" with label=lbl_engage value=solde.engage icon="credit-card" tone="sky" hint=devise %}
+    {% include "dashboard/_stat.html" with label=lbl_penalites value=solde.penalites icon="clock" tone="rose" hint=devise %}
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-5">
+    <section class="ua-card ua-card-pad">
+        <h2 class="ua-section-title mb-2">{% translate "Demander le paiement de mon salaire" %}</h2>
+        <p class="ua-page-sub mb-4">
+            {% blocktrans with d=solde.disponible dv=devise %}Vous pouvez demander jusqu'à {{ d }} {{ dv }}, selon les étudiants actuellement sous votre responsabilité.{% endblocktrans %}
+        </p>
+        {% if solde.disponible > 0 %}
+        <form method="post" class="ua-form">
+            {% csrf_token %}
+            {% include "dashboard/_form.html" with form=form %}
+            <button type="submit" class="ua-btn ua-btn-primary mt-2">
+                {% icon "wallet" %} {% translate "Envoyer la demande de paiement" %}
+            </button>
+        </form>
+        {% else %}
+        <p class="ua-empty">{% translate "Aucun montant disponible à retirer pour le moment. Le solde augmente à chaque paiement validé d'un étudiant de vos groupes." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="ua-card ua-card-pad">
+        <h2 class="ua-section-title mb-4">{% translate "Mes demandes de paiement" %}</h2>
+        <div class="ua-table-wrap">
+            <table class="ua-table">
+                <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Montant" %}</th><th>{% translate "Statut" %}</th><th>{% translate "Note" %}</th></tr></thead>
+                <tbody>
+                    {% for demande in demandes %}
+                    <tr>
+                        <td>{{ demande.created_at|date:"d/m/Y H:i" }}</td>
+                        <td class="font-semibold">{{ demande.amount }} {{ devise }}</td>
+                        <td>
+                            {% if demande.status == 'PAID' %}<span class="ua-badge ua-badge-green">{{ demande.get_status_display }}</span>
+                            {% elif demande.status == 'REJECTED' %}<span class="ua-badge ua-badge-rose">{{ demande.get_status_display }}</span>
+                            {% else %}<span class="ua-badge ua-badge-amber">{{ demande.get_status_display }}</span>{% endif %}
+                        </td>
+                        <td class="text-xs ua-muted">{{ demande.review_note|default:demande.note|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="ua-empty">{% translate "Aucune demande pour le moment." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="ua-card overflow-hidden mb-5">
+    <h2 class="ua-section-title px-4 pt-4">{% translate "Détail de vos 30 % par paiement encaissé" %}</h2>
+    <div class="ua-table-wrap">
+        <table class="ua-table">
+            <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Étudiant" %}</th><th>{% translate "Groupe" %}</th><th>{% translate "Paiement" %}</th><th>{% translate "Votre part (30 %)" %}</th></tr></thead>
+            <tbody>
+                {% for ligne in lignes %}
+                <tr>
+                    <td>{{ ligne.payment.paid_at|date:"d/m/Y" }}</td>
+                    <td>{{ ligne.payment.enrollment.student.get_full_name|default:ligne.payment.enrollment.student.email }}</td>
+                    <td>{{ ligne.payment.enrollment.session.display_name }}</td>
+                    <td>{{ ligne.payment.amount }} {{ devise }}</td>
+                    <td class="font-semibold">{{ ligne.part }} {{ devise }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="ua-empty">{% translate "Aucun paiement validé sur vos groupes." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if retards %}
+<section class="ua-card overflow-hidden">
+    <h2 class="ua-section-title px-4 pt-4">{% translate "Pénalités de retard appliquées" %}</h2>
+    <div class="ua-table-wrap">
+        <table class="ua-table">
+            <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Retard" %}</th><th>{% translate "Pénalité" %}</th></tr></thead>
+            <tbody>
+                {% for pointage in retards %}
+                <tr>
+                    <td>{{ pointage.date|date:"d/m/Y" }}</td>
+                    <td>{% blocktrans with m=pointage.retard_minutes %}{{ m }} min{% endblocktrans %}</td>
+                    <td class="font-semibold">{{ pointage.penalite }} {{ devise }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

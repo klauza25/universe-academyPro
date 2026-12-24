@@ -51,6 +51,7 @@ from .utils import (
     notifier_changement_statut_bourse, rapprocher_comptes,
     outstanding_receivables,
     salaire_formateur as calculer_salaire_formateur,
+    solde_formateur,
     salaires_formateurs as calculer_salaires_formateurs,
     students_count,
 )
@@ -1791,6 +1792,7 @@ def formateur_dashboard(request):
             status=Resource.Status.PUBLISHED,
         ).count(),
         'salaire': calculer_salaire_formateur(request.user),
+        'solde': solde_formateur(request.user),
         'today': timezone.localdate(),
     })
 

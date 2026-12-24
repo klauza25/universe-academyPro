@@ -35,6 +35,9 @@
 <a href="{% url 'core:dashboard:trainer-salaries' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'trainer-salaries' %}is-active{% endif %}">
     {% icon "users" %}<span>{% translate "Salaires des formateurs" %}</span>
 </a>
+<a href="{% url 'core:dashboard:payout-requests' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'payout-requests' %}is-active{% endif %}">
+    {% icon "wallet" %}<span>{% translate "Demandes de salaire" %}</span>
+</a>
 {% if 'ASSISTANT_ADMIN' in user_roles %}
 <a href="{% url 'core:dashboard:user-list' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'user-list' or request.resolver_match.url_name == 'user-detail' or request.resolver_match.url_name == 'user-create' or request.resolver_match.url_name == 'user-edit' %}is-active{% endif %}">
     {% icon "users" %}<span>{% translate "Utilisateurs" %}</span>

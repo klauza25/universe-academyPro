@@ -108,6 +108,12 @@
     {% icon "shield" %}<span>{% translate "Journal d'audit" %}</span>
 </a>
 {% if 'SUPER_ADMIN' in user_roles or 'ADMIN' in user_roles or 'DIRECTION' in user_roles or 'ASSISTANT_ADMIN' in user_roles or 'COMPTABLE' in user_roles %}
+<a href="{% url 'core:dashboard:payout-requests' %}"
+   class="ua-nav-link {% if request.resolver_match.url_name == 'payout-requests' %}is-active{% endif %}">
+    {% icon "wallet" %} <span>{% translate "Demandes de salaire" %}</span>
+</a>
+{% endif %}
+{% if 'SUPER_ADMIN' in user_roles or 'ADMIN' in user_roles or 'DIRECTION' in user_roles or 'ASSISTANT_ADMIN' in user_roles or 'COMPTABLE' in user_roles %}
 <a href="{% url 'core:dashboard:alertes-seuils' %}"
    class="ua-nav-link {% if request.resolver_match.url_name == 'alertes-seuils' %}is-active{% endif %}">
     {% icon "bell" %} <span>{% translate "Alertes de seuils" %}</span>

@@ -2723,3 +2723,35 @@ class PlatformSettingForm(PlaceholderMixin, forms.ModelForm):
             'devise': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'seuil_alerte': forms.NumberInput(attrs={'class': INPUT_CLASS}),
         }
+
+
+class TrainerPayoutRequestForm(forms.Form):
+    """Demande de retrait du solde de salaire accumulé par le formateur."""
+
+    amount = forms.IntegerField(
+        label=_("Montant à demander (FCFA)"),
+        min_value=1,
+        widget=forms.NumberInput(attrs={'class': INPUT_CLASS, 'min': 1}),
+    )
+    note = forms.CharField(
+        label=_("Note (facultatif)"),
+        required=False,
+        widget=forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
+    )
+
+    def __init__(self, *args, disponible=0, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.disponible = disponible
+        self.fields['amount'].initial = disponible or None
+        self.fields['amount'].help_text = _(
+            "Solde disponible : %(montant)s FCFA."
+        ) % {'montant': disponible}
+
+    def clean_amount(self):
+        montant = self.cleaned_data['amount']
+        if montant > self.disponible:
+            raise forms.ValidationError(
+                _("Le montant demandé dépasse votre solde disponible (%(montant)s FCFA).")
+                % {'montant': self.disponible}
+            )
+        return montant

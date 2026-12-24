@@ -416,7 +416,7 @@ def envoyer_lien_compte(request, student_id):
         envoye = send_mail(objet, corps, None, [student.email],
                            fail_silently=False)
     except Exception:
-        logger.exception("Envoi du lien d'activation impossible")
+        logger.exception("Envoi du lien d'activation impossible")  # i18n-exempt: log interne
 
     log_audit(
         request, 'STUDENT_ACTIVATION_LINK_SENT', 'User', str(student.id),

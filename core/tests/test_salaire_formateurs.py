@@ -160,5 +160,5 @@ class SalaireFormateurTests(BusinessTestBase):
         page = self.client_for(self.formateur).get(
             reverse('core:dashboard:formateur-dashboard'))
 
-        self.assertContains(page, 'Votre part estimée')
+        self.assertContains(page, 'Mon solde à retirer')
         self.assertContains(page, '30000')

@@ -14,7 +14,7 @@ from .data_tools import cle_personne, niveau_ressemblance
 from .eleves_import import SUFFIXE_SANSDRESSE
 from .models import (
     AccountStatus, AuditLog, CourseSession, Enrollment, Notification, Payment,
-    RoleKey, ScholarshipApplication, TrainerCheckIn, User,
+    RoleKey, ScholarshipApplication, TrainerCheckIn, TrainerPayoutRequest, User,
 )
 
 logger = logging.getLogger(__name__)
@@ -262,6 +262,29 @@ def salaire_formateur(user):
         'payments_total': total,
         'salary': max(0, part_salaire_formateur(total) - penalites),
         'penalites': penalites,
+    }
+
+
+def solde_formateur(user):
+    """Solde réellement disponible pour une demande de paiement de salaire.
+
+    Le revenu estimé (30 % des paiements validés des groupes du formateur,
+    pénalités de retard déduites) diminue des demandes déjà engagées ou
+    payées : un même montant ne peut donc pas être retiré deux fois.
+    """
+    calcul = salaire_formateur(user)
+    engage = TrainerPayoutRequest.objects.filter(
+        trainer=user,
+        status__in=[
+            TrainerPayoutRequest.Status.PENDING,
+            TrainerPayoutRequest.Status.APPROVED,
+            TrainerPayoutRequest.Status.PAID,
+        ],
+    ).aggregate(total=Sum('amount'))['total'] or 0
+    return {
+        **calcul,
+        'engage': engage,
+        'disponible': max(0, calcul['salary'] - engage),
     }
 
 

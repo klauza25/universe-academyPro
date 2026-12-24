@@ -1,0 +1,78 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui i18n %}
+
+{% block title %}{% translate "Demandes de paiement de salaire" %} — {{ plateforme.nom }}{% endblock %}
+{% block sidebar_nav %}{% include "dashboard/comptabilite/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{% translate "Demandes de paiement de salaire" %}</h1>
+        <p class="ua-page-sub">{% translate "Vérifiez le solde du formateur puis approuvez ou réglez sa demande depuis la caisse." %}</p>
+    </div>
+    <a href="{% url 'core:dashboard:trainer-salaries' %}" class="ua-btn ua-btn-ghost">{% translate "Salaires des formateurs" %}</a>
+</div>
+
+<form method="get" class="flex flex-wrap items-end gap-3 mb-5">
+    <div>
+        <label class="text-xs ua-muted block mb-1">{% translate "Statut" %}</label>
+        <select name="status" class="px-3 py-2 rounded-xl border text-sm" style="border-color:#e6e7f5;">
+            <option value="">{% translate "Toutes" %}</option>
+            {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if statut == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="ua-btn ua-btn-primary">{% icon "search" %} {% translate "Filtrer" %}</button>
+</form>
+
+<section class="ua-card overflow-hidden">
+    <div class="ua-table-wrap">
+        <table class="ua-table">
+            <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Formateur" %}</th><th>{% translate "Montant" %}</th><th>{% translate "Statut" %}</th><th>{% translate "Traitement" %}</th></tr></thead>
+            <tbody>
+                {% for demande in demandes %}
+                <tr>
+                    <td>{{ demande.created_at|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <span class="ua-cell-title">{{ demande.trainer.display_label }}</span>
+                        {% if demande.note %}<span class="ua-cell-sub block">{{ demande.note }}</span>{% endif %}
+                    </td>
+                    <td class="font-semibold">{{ demande.amount }} {{ plateforme.devise }}</td>
+                    <td>
+                        {% if demande.status == 'PAID' %}<span class="ua-badge ua-badge-green">{{ demande.get_status_display }}</span>
+                        {% elif demande.status == 'REJECTED' %}<span class="ua-badge ua-badge-rose">{{ demande.get_status_display }}</span>
+                        {% else %}<span class="ua-badge ua-badge-amber">{{ demande.get_status_display }}</span>{% endif %}
+                        {% if demande.transaction %}<span class="ua-cell-sub block">{{ demande.transaction.reference }}</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if demande.status == 'PENDING' or demande.status == 'APPROVED' %}
+                        <form method="post" action="{% url 'core:dashboard:payout-request-action' demande.id %}" class="flex flex-wrap items-center gap-2">
+                            {% csrf_token %}
+                            <input type="text" name="note" placeholder="{% translate 'Note' %}"
+                                   class="w-32 px-2 py-1 rounded-lg border text-xs" style="border-color:#e6e7f5;">
+                            {% if demande.status == 'PENDING' %}
+                            <button type="submit" name="action" value="approve" class="ua-btn ua-btn-light ua-btn-sm">{% translate "Approuver" %}</button>
+                            {% endif %}
+                            <select name="account" class="px-2 py-1 rounded-lg border text-xs" style="border-color:#e6e7f5;" title="{% translate 'Caisse de paiement' %}">
+                                {% for caisse in caisses %}
+                                <option value="{{ caisse.id }}">{{ caisse.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" name="action" value="pay" class="ua-btn ua-btn-primary ua-btn-sm">{% translate "Payer" %}</button>
+                            <button type="submit" name="action" value="reject" class="ua-btn ua-btn-ghost ua-btn-sm text-rose-600">{% translate "Refuser" %}</button>
+                        </form>
+                        {% else %}
+                        <span class="text-xs ua-muted">{{ demande.review_note|default:"—" }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="ua-empty">{% translate "Aucune demande de paiement." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

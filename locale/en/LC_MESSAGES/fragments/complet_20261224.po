@@ -1,0 +1,547 @@
+#
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Archiver"
+msgstr "Archive"
+
+msgid ""
+"Archiver ce groupe ? Les inscriptions et l’historique seront conservés."
+msgstr "Archive this group? Enrollments and history will be kept."
+
+msgid ""
+"Archiver cette formation ? Les inscriptions et l’historique seront "
+"conservés."
+msgstr "Archive this course? Enrollments and history will be kept."
+
+msgid "Fermer la photo"
+msgstr "Close photo"
+
+msgid "Formats acceptés : JPG, PNG ou WebP."
+msgstr "Accepted formats: JPG, PNG or WebP."
+
+msgid "Groupe archivé. Les inscriptions et l’historique sont conservés."
+msgstr "Group archived. Enrollments and history are kept."
+
+msgid "Le fichier n'est pas une image valide."
+msgstr "The file is not a valid image."
+
+msgid "Marque tous les étudiants présents ou absents d'un seul clic."
+msgstr "Mark all students present or absent in one click."
+
+msgid "Photo de profil en plein écran"
+msgstr "Full-screen profile photo"
+
+msgid "Photo d’une personne au format JPG, PNG ou WebP, 2 Mo max. "
+msgstr "Profile photo in JPG, PNG or WebP format, 2 MB max. "
+
+msgid "Tout cocher absent"
+msgstr "Mark all absent"
+
+msgid "Tout cocher présent"
+msgstr "Mark all present"
+
+msgid "Voir la photo en plein écran"
+msgstr "View photo full screen"
+
+msgid "Voir ma photo en plein écran"
+msgstr "View my photo full screen"
+
+msgid ""
+"Conservez cette référence : elle permet à l'administration de retrouver "
+"votre demande et de vous remettre le lien après vérification de votre "
+"identité."
+msgstr ""
+"Keep this reference: it lets the administration find your request and give "
+"you the link after verifying your identity."
+
+msgid "À venir"
+msgstr "Upcoming"
+
+msgid "Ex. 20 000"
+msgstr "E.g. 20,000"
+
+msgid "Mensualité propre à ce groupe ; peut varier d'une formation à l'autre."
+msgstr ""
+"Monthly fee specific to this group; may vary from one course to another."
+
+msgid "Abonnement invalide."
+msgstr "Invalid subscription."
+
+msgid "Requête invalide."
+msgstr "Invalid request."
+
+msgid "Dernière synchronisation"
+msgstr "Last synchronization"
+
+msgid "Fichier .xlsx déposé"
+msgstr "Uploaded .xlsx file"
+
+msgid ""
+"Indiquez une URL de Google Sheets valide (ou l'identifiant du classeur)."
+msgstr "Enter a valid Google Sheets URL (or the spreadsheet ID)."
+
+msgid "Source supprimée."
+msgstr "Source removed."
+
+msgid "URL"
+msgstr "URL"
+
+msgid "active"
+msgstr "active"
+
+msgid "désactivée"
+msgstr "disabled"
+
+msgid "Dimanche"
+msgstr "Sunday"
+
+msgid "Ex. 0,2,4 (Lundi, Mercredi, Vendredi)"
+msgstr "E.g. 0,2,4 (Monday, Wednesday, Friday)"
+
+msgid "Heure de début prévue"
+msgstr "Scheduled start time"
+
+msgid "Heure réelle d'arrivée du formateur, saisie au pointage."
+msgstr "Actual arrival time of the trainer, entered at check-in."
+
+msgid ""
+"Indiquez des jours entre 0 (Lundi) et 6 (Dimanche), séparés par des "
+"virgules."
+msgstr "Enter days from 0 (Monday) to 6 (Sunday), separated by commas."
+
+msgid "Jeudi"
+msgstr "Thursday"
+
+msgid "Lundi"
+msgstr "Monday"
+
+msgid "Mardi"
+msgstr "Tuesday"
+
+msgid "Mercredi"
+msgstr "Wednesday"
+
+msgid "Samedi"
+msgstr "Saturday"
+
+msgid "Vendredi"
+msgstr "Friday"
+
+msgid "%(m)s min"
+msgstr "%(m)s min"
+
+msgid "%(nb)s résultat(s) filtré(s)"
+msgstr "%(nb)s filtered result(s)"
+
+msgid ""
+"%(nb)s étudiant(s) affiché(s) sur %(total)s au total, tous filtres "
+"confondus."
+msgstr ""
+"%(nb)s student(s) shown out of %(total)s in total, across all filters."
+
+msgid "%(nom)s demande %(montant)s %(dv)s sur son solde de formateur."
+msgstr "%(nom)s requests %(montant)s %(dv)s from their trainer balance."
+
+msgid "%(total)s étudiant(s) au total"
+msgstr "%(total)s student(s) in total"
+
+msgid "1. Étudiant"
+msgstr "1. Student"
+
+msgid "2. Inscription"
+msgstr "2. Enrollment"
+
+msgid ""
+"30 % de chaque paiement validé des étudiants de vos groupes, même payé en "
+"retard."
+msgstr ""
+"30% of every validated payment from students in your groups, even if paid "
+"late."
+
+msgid ""
+"30 % des paiements validés des étudiants de tous vos groupes, pénalités de "
+"retard déduites."
+msgstr ""
+"30% of validated payments from students in all your groups, minus late-"
+"arrival penalties."
+
+msgid "Accès %(etat)s."
+msgstr "Access %(etat)s."
+
+msgid "Accès temporairement suspendu"
+msgstr "Access temporarily suspended"
+
+msgid "Activation du compte"
+msgstr "Account activation"
+
+msgid "Activer mon compte"
+msgstr "Activate my account"
+
+msgid "Activez votre compte %(nom)s"
+msgstr "Activate your %(nom)s account"
+
+msgid "Alerte"
+msgstr "Alert"
+
+msgid "Alerte de seuil"
+msgstr "Threshold alert"
+
+msgid "Alertes de seuils"
+msgstr "Threshold alerts"
+
+msgid ""
+"Aucun montant disponible à retirer pour le moment. Le solde augmente à "
+"chaque paiement validé d'un étudiant de vos groupes."
+msgstr ""
+"No amount available to withdraw right now. Your balance grows with every "
+"validated payment from a student in your groups."
+
+msgid "Aucun paiement validé sur vos groupes."
+msgstr "No validated payments for your groups."
+
+msgid "Aucun seuil configuré."
+msgstr "No threshold configured."
+
+msgid "Aucune alerte active"
+msgstr "No active alerts"
+
+msgid "Aucune caisse active pour le paiement."
+msgstr "No active cash account for the payment."
+
+msgid "Aucune demande de paiement."
+msgstr "No payout requests."
+
+msgid "Aucune demande pour le moment."
+msgstr "No requests yet."
+
+msgid "Bloquer l'accès"
+msgstr "Block access"
+
+msgid "Bloquer l’accès à tous les autres utilisateurs ?"
+msgstr "Block access for all other users?"
+
+msgid "Bloqué"
+msgstr "Blocked"
+
+msgid "Bonjour %(nom)s,"
+msgstr "Hello %(nom)s,"
+
+msgid "Caisse de paiement"
+msgstr "Payment cash account"
+
+msgid "Ce compte a déjà un mot de passe ; aucun lien à envoyer."
+msgstr "This account already has a password; no link to send."
+
+msgid ""
+"Ce lien de création de compte n'est plus valide. Contactez le secrétariat "
+"pour en obtenir un nouveau."
+msgstr ""
+"This account creation link is no longer valid. Contact the secretariat to "
+"get a new one."
+
+msgid "Ce lien est personnel et à usage unique."
+msgstr "This link is personal and can be used only once."
+
+msgid "Cet écran est réservé au propriétaire de l'application."
+msgstr "This screen is reserved for the application owner."
+
+msgid "Cette demande ne peut plus être traitée."
+msgstr "This request can no longer be processed."
+
+msgid ""
+"Choisissez l'étudiant et la formation : les frais sont fixes pour toutes les"
+" formations."
+msgstr "Choose the student and the course: the fee is fixed for all courses."
+
+msgid "Contrôle de l'abonnement"
+msgstr "Subscription control"
+
+msgid "Copier"
+msgstr "Copy"
+
+msgid "Copié"
+msgstr "Copied"
+
+msgid "Créez votre mot de passe"
+msgstr "Create your password"
+
+msgid "Créez votre mot de passe pour accéder à votre espace"
+msgstr "Create your password to access your space"
+
+msgid "Demande approuvée."
+msgstr "Request approved."
+
+msgid "Demande de %(montant)s %(dv)s enregistrée. La direction va la traiter."
+msgstr "Request for %(montant)s %(dv)s recorded. Management will process it."
+
+msgid "Demande de paiement de salaire"
+msgstr "Salary payment request"
+
+msgid "Demande de paiement de salaire %(id)s"
+msgstr "Salary payment request %(id)s"
+
+msgid "Demande de salaire approuvée"
+msgstr "Salary request approved"
+
+msgid "Demande de salaire refusée"
+msgstr "Salary request declined"
+
+msgid "Demander le paiement de mon salaire"
+msgstr "Request my salary payment"
+
+msgid "Demandes de paiement de salaire"
+msgstr "Salary payment requests"
+
+msgid "Demandes de salaire"
+msgstr "Salary requests"
+
+msgid ""
+"Deux blocs courts : l'identité et la formation. Frais d'inscription fixe "
+"pour toutes les formations."
+msgstr ""
+"Two short sections: identity and course. Fixed enrollment fee for all "
+"courses."
+
+msgid "Durée de la formation"
+msgstr "Course duration"
+
+msgid "Durée de la formation (mois)"
+msgstr "Course duration (months)"
+
+msgid "Durée de la formation choisie, partagée par tous ses groupes."
+msgstr "Duration of the selected course, shared by all its groups."
+
+msgid "Déjà demandé / payé"
+msgstr "Already requested / paid"
+
+msgid "Détail de vos 30 % par paiement encaissé"
+msgstr "Details of your 30% per payment received"
+
+msgid ""
+"E-mail non envoyé : transmettez le lien affiché sur la fiche à %(email)s."
+msgstr "Email not sent: share the link shown on the profile with %(email)s."
+
+msgid ""
+"Encaissements pris en compte : %(t)s %(dv)s · pénalités : %(p)s %(dv)s · "
+"déjà demandé ou payé : %(e)s %(dv)s."
+msgstr ""
+"Payments included: %(t)s %(dv)s · penalties: %(p)s %(dv)s · already "
+"requested or paid: %(e)s %(dv)s."
+
+msgid "Envoyer la demande de paiement"
+msgstr "Submit the payment request"
+
+msgid "Envoyer le lien à l'étudiant"
+msgstr "Send the link to the student"
+
+msgid "Ex. 9"
+msgstr "E.g. 9"
+
+msgid "Ex. Abonnement à renouveler"
+msgstr "E.g. Subscription to renew"
+
+msgid "Frais d'inscription : %(f)s %(dv)s pour toutes les formations."
+msgstr "Enrollment fee: %(f)s %(dv)s for all courses."
+
+msgid ""
+"Frais d'inscription : %(f)s %(dv)s pour toutes les formations. Un lien de "
+"création de compte sera envoyé à l'étudiant après l'inscription."
+msgstr ""
+"Enrollment fee: %(f)s %(dv)s for all courses. An account creation link will "
+"be sent to the student after enrollment."
+
+msgid "Indicateur"
+msgstr "Indicator"
+
+msgid "Inscription enregistrée : %(frais)s %(dv)s pour toutes les formations."
+msgstr "Enrollment recorded: %(frais)s %(dv)s for all courses."
+
+msgid ""
+"L'abonnement à l'application n'est pas renouvelé. L'accès sera rétabli dès "
+"la régularisation par l'administration."
+msgstr ""
+"The application subscription has not been renewed. Access will be restored "
+"once the administration settles it."
+
+msgid ""
+"L'accès est bloqué pour tous les autres comptes. Vous conservez l'accès pour"
+" réouvrir l'application."
+msgstr ""
+"Access is blocked for all other accounts. You keep access to reopen the "
+"application."
+
+msgid "L'accès à l'application est temporairement suspendu."
+msgstr "Access to the application is temporarily suspended."
+
+msgid "L'étudiant choisit son mot de passe une seule fois via ce lien."
+msgstr "The student chooses their password once via this link."
+
+msgid "Le montant demandé dépasse votre solde disponible (%(montant)s FCFA)."
+msgstr ""
+"The requested amount exceeds your available balance (%(montant)s FCFA)."
+
+msgid "Le solde du formateur ne couvre plus cette demande."
+msgstr "The trainer balance no longer covers this request."
+
+msgid "Lien de création de compte"
+msgstr "Account creation link"
+
+msgid "Lien de création de compte envoyé à %(email)s."
+msgstr "Account creation link sent to %(email)s."
+
+msgid "Lien invalide ou déjà utilisé"
+msgstr "Invalid or already used link"
+
+msgid "Mes demandes de paiement"
+msgstr "My payment requests"
+
+msgid "Mon salaire"
+msgstr "My salary"
+
+msgid "Mon solde et demande de paiement"
+msgstr "My balance and payment request"
+
+msgid "Mon solde à retirer"
+msgstr "My withdrawable balance"
+
+msgid "Montant demandé (FCFA)"
+msgstr "Amount requested (FCFA)"
+
+msgid "Montant à demander (FCFA)"
+msgstr "Amount to request (FCFA)"
+
+msgid "Nombre"
+msgstr "Count"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Note (facultatif)"
+msgstr "Note (optional)"
+
+msgid "Paiement de %(montant)s %(dv)s enregistré en caisse."
+msgstr "Payment of %(montant)s %(dv)s recorded in the cash register."
+
+msgid "Payer"
+msgstr "Pay"
+
+msgid "Payée"
+msgstr "Paid"
+
+msgid ""
+"Pour créer votre mot de passe et accéder à votre espace, ouvrez ce lien :"
+msgstr "To create your password and access your space, open this link:"
+
+msgid "Pénalités de retard"
+msgstr "Late-arrival penalties"
+
+msgid "Pénalités de retard appliquées"
+msgstr "Late-arrival penalties applied"
+
+msgid ""
+"Quand un seuil est dépassé, une notification avec sonnerie est envoyée aux "
+"responsables (cloche et appareils abonnés)."
+msgstr ""
+"When a threshold is exceeded, a notification with sound is sent to managers "
+"(bell and subscribed devices)."
+
+msgid "Réouvrir l'accès"
+msgstr "Reopen access"
+
+msgid ""
+"Réservé au propriétaire : bloquer l'accès si l'abonnement n'est pas "
+"renouvelé."
+msgstr ""
+"Reserved for the owner: block access if the subscription is not renewed."
+
+msgid "Salaire payé"
+msgstr "Salary paid"
+
+msgid "Salaire — %(nom)s"
+msgstr "Salary — %(nom)s"
+
+msgid "Seuil"
+msgstr "Threshold"
+
+msgid "Seuil introuvable."
+msgstr "Threshold not found."
+
+msgid "Seuil « %(label)s » mis à jour."
+msgstr "Threshold \"%(label)s\" updated."
+
+msgid "Solde disponible : %(montant)s FCFA."
+msgstr "Available balance: %(montant)s FCFA."
+
+msgid "Total 30 % estimé"
+msgstr "Total estimated 30%"
+
+msgid "Traitement"
+msgstr "Action"
+
+msgid "Verrou d'abonnement"
+msgstr "Subscription lock"
+
+msgid "Voir mon solde et demander un paiement"
+msgstr "View my balance and request a payment"
+
+msgid "Votre compte est activé. Vous pouvez maintenant vous connecter."
+msgstr "Your account is active. You can now sign in."
+
+msgid "Votre demande de %(montant)s %(dv)s a été approuvée."
+msgstr "Your request for %(montant)s %(dv)s has been approved."
+
+msgid "Votre demande de %(montant)s %(dv)s a été refusée.%(note)s"
+msgstr "Your request for %(montant)s %(dv)s has been declined.%(note)s"
+
+msgid "Votre demande de %(montant)s %(dv)s a été réglée."
+msgstr "Your request for %(montant)s %(dv)s has been paid."
+
+msgid ""
+"Votre inscription est enregistrée. Choisissez un mot de passe pour accéder à"
+" votre espace étudiant."
+msgstr ""
+"Your enrollment is recorded. Choose a password to access your student space."
+
+msgid "Votre inscription à %(nom)s est enregistrée."
+msgstr "Your enrollment at %(nom)s is recorded."
+
+msgid "Votre part (30 %)"
+msgstr "Your share (30%)"
+
+msgid ""
+"Vous pouvez demander jusqu'à %(d)s %(dv)s, selon les étudiants actuellement "
+"sous votre responsabilité."
+msgstr ""
+"You can request up to %(d)s %(dv)s, based on students currently under your "
+"responsibility."
+
+msgid ""
+"Vérifiez le solde du formateur puis approuvez ou réglez sa demande depuis la"
+" caisse."
+msgstr ""
+"Check the trainer balance, then approve or pay their request from the cash "
+"register."
+
+msgid "alerte(s) active(s)"
+msgstr "active alert(s)"
+
+msgid "bloqué"
+msgstr "blocked"
+
+msgid "réouvert"
+msgstr "reopened"
+
+msgid "État de l'accès"
+msgstr "Access status"
+
+msgid ""
+"Étudiant %(nom)s créé (%(code)s) et inscrit à %(formation)s — frais "
+"d'inscription : %(frais)s %(dv)s. Envoyez-lui le lien de création de compte "
+"depuis sa fiche."
+msgstr ""
+"Student %(nom)s created (%(code)s) and enrolled in %(formation)s — "
+"enrollment fee: %(frais)s %(dv)s. Send them the account creation link from "
+"their profile."
