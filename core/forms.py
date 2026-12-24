@@ -4,6 +4,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.files.base import ContentFile
 from django.core.validators import FileExtensionValidator
@@ -791,29 +792,27 @@ class ProspectFollowUpForm(PlaceholderMixin, forms.ModelForm):
 
 
 class StudentForm(PlaceholderMixin, forms.ModelForm):
-    password = forms.CharField(
-        label=_("Mot de passe initial"), required=False,
-        help_text=_("Laisser vide pour créer un compte sans mot de passe (invitation)."),
-        widget=forms.PasswordInput(attrs={'class': INPUT_CLASS,
-                                          'placeholder': _('Minimum 8 caractères')}),
-    )
+    """Formulaire court : l'essentiel pour inscrire un nouvel étudiant."""
 
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'email', 'phone', 'address', 'birth_date']
+        fields = ['first_name', 'last_name', 'email', 'phone']
+        labels = {
+            'first_name': _("Prénom"),
+            'last_name': _("Nom"),
+            'email': _("Adresse e-mail"),
+            'phone': _("Téléphone"),
+        }
         widgets = {
             'first_name': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'last_name': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'email': forms.EmailInput(attrs={'class': INPUT_CLASS}),
             'phone': forms.TextInput(attrs={'class': INPUT_CLASS}),
-            'address': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'birth_date': forms.DateInput(
-                attrs={'class': INPUT_CLASS, 'type': 'date'}, format='%Y-%m-%d'),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['birth_date'].input_formats = ['%Y-%m-%d']
+        self.fields['phone'].required = False
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip().lower()
@@ -823,13 +822,6 @@ class StudentForm(PlaceholderMixin, forms.ModelForm):
         if qs.exists():
             raise forms.ValidationError(_("Un compte utilise déjà cette adresse."))
         return email
-
-    def clean_password(self):
-        password = self.cleaned_data.get('password')
-        if password:
-            from django.contrib.auth.password_validation import validate_password
-            validate_password(password, self.instance)
-        return password
 
 
 class StudentEditForm(PlaceholderMixin, forms.ModelForm):
@@ -922,90 +914,74 @@ class EnrollmentForm(PlaceholderMixin, forms.ModelForm):
         return enrollment
 
 
-class NewEnrollmentForm(PlaceholderMixin, forms.Form):
-    """Inscription créée en même temps que le compte étudiant."""
+FRAIS_INSCRIPTION = getattr(settings, 'FRAIS_INSCRIPTION_FCFA', 10000)
+
+
+class _InscriptionRapideMixin:
+    """Frais d'inscription fixe pour toutes les formations, sans tarif à saisir."""
+
+    def clean(self):
+        cleaned = super().clean()
+        session = cleaned.get('session')
+        cleaned['tariff_amount'] = FRAIS_INSCRIPTION
+        cleaned['discount_amount'] = 0
+        cleaned['status'] = Enrollment.Status.ACTIVE
+        cleaned['start_date'] = timezone.localdate()
+        cleaned['monthly_tariff_amount'] = (
+            session.effective_monthly_fee if session else None
+        )
+        return cleaned
+
+    @property
+    def net_amount(self):
+        return FRAIS_INSCRIPTION
+
+
+class NewEnrollmentForm(_InscriptionRapideMixin, forms.Form):
+    """Inscription créée en même temps que le compte étudiant (formulaire court)."""
 
     session = forms.ModelChoiceField(
         label=_("Formation / groupe"),
         queryset=CourseSession.objects.none(),
         widget=forms.Select(attrs={'class': INPUT_CLASS}),
     )
-    status = forms.ChoiceField(
-        label=_("Statut de l'inscription"),
-        choices=Enrollment.Status.choices,
-        initial=Enrollment.Status.ACTIVE,
-        widget=forms.Select(attrs={'class': INPUT_CLASS}),
-    )
-    start_date = forms.DateField(
-        label=_("Date de début"),
-        required=False,
-        widget=forms.DateInput(attrs={'class': INPUT_CLASS, 'type': 'date'},
-                               format='%Y-%m-%d'),
-    )
-    tariff_amount = forms.IntegerField(
-        label=_("Frais de formation prévus"),
-        required=False, min_value=0,
-        widget=forms.NumberInput(attrs={'class': INPUT_CLASS, 'min': 0}),
-    )
-    discount_amount = forms.IntegerField(
-        label=_("Remise"),
-        required=False, min_value=0, initial=0,
-        widget=forms.NumberInput(attrs={'class': INPUT_CLASS, 'min': 0}),
-    )
-    payment_plan = forms.CharField(
-        label=_("Modalités de paiement"),
-        required=False,
-        widget=forms.TextInput(attrs={
-            'class': INPUT_CLASS,
-            'placeholder': _("Ex: 2 versements — 50 % à l'inscription"),
-        }),
-    )
-    notes = forms.CharField(
-        label=_("Observations"),
-        required=False,
-        widget=forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['session'].queryset = enrollable_sessions().order_by(
             '-starts_at')
-        self.fields['start_date'].input_formats = ['%Y-%m-%d']
-        unite = {'dv': parametres.devise()}
-        self.fields['tariff_amount'].label = (
-            _("Frais de formation prévus (%(dv)s)") % unite)
-        self.fields['discount_amount'].label = _("Remise (%(dv)s)") % unite
+
+
+class QuickEnrollmentForm(_InscriptionRapideMixin, forms.Form):
+    """Inscription rapide d'un étudiant existant (formulaire court)."""
+
+    student = forms.ModelChoiceField(
+        label=_("Étudiant"),
+        queryset=User.objects.none(),
+        widget=forms.Select(attrs={'class': INPUT_CLASS}),
+    )
+    session = forms.ModelChoiceField(
+        label=_("Formation / groupe"),
+        queryset=CourseSession.objects.none(),
+        widget=forms.Select(attrs={'class': INPUT_CLASS}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['student'].queryset = User.objects.filter(
+            roles__key=RoleKey.ETUDIANT
+        ).distinct().order_by('first_name', 'last_name', 'email')
+        self.fields['session'].queryset = enrollable_sessions().order_by(
+            '-starts_at')
 
     def clean(self):
         cleaned = super().clean()
-        session = cleaned.get('session')
-        tariff = cleaned.get('tariff_amount')
-        discount = cleaned.get('discount_amount') or 0
-        start_date = cleaned.get('start_date')
-        monthly_tariff = None
-        if session:
-            monthly_tariff = session.effective_monthly_fee
-        if tariff in (None, '') and session:
-            if monthly_tariff is None:
-                tariff = session.course.fee_amount
-            else:
-                periods = session.billing_periods(starts_at=start_date)
-                tariff = monthly_tariff * len(periods)
-        cleaned['tariff_amount'] = tariff or 0
-        cleaned['monthly_tariff_amount'] = monthly_tariff
-        if discount > cleaned['tariff_amount']:
-            self.add_error('discount_amount',
-                           _("La remise ne peut pas dépasser le tarif."))
+        etudiant, session = cleaned.get('student'), cleaned.get('session')
+        if (etudiant and session and Enrollment.objects.filter(
+                student=etudiant, session=session).exists()):
+            self.add_error(
+                'session', _("Cet étudiant est déjà inscrit à ce groupe."))
         return cleaned
-
-    @property
-    def net_amount(self):
-        if not self.is_valid():
-            return 0
-        return max(
-            self.cleaned_data['tariff_amount'] -
-            (self.cleaned_data.get('discount_amount') or 0), 0
-        )
 
 
 class StudentDocumentForm(PlaceholderMixin, forms.ModelForm):

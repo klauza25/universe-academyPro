@@ -10,7 +10,7 @@
 <div class="ua-page-head">
     <div>
         <h1 class="ua-page-title">{% translate "Nouvel étudiant" %}</h1>
-        <p class="ua-page-sub">{% translate "Le compte et la première inscription sont créés en une seule opération." %}</p>
+        <p class="ua-page-sub">{% translate "Deux blocs courts : l'identité et la formation. Frais d'inscription fixe pour toutes les formations." %}</p>
     </div>
     <a href="{% url 'core:dashboard:student-list' %}" class="ua-btn ua-btn-ghost">{% translate "Retour aux étudiants" %}</a>
 </div>
@@ -22,15 +22,22 @@
 </div>
 {% endif %}
 
+{% with frais=frais_inscription|default:10000 %}
+<div class="ua-card ua-card-pad mb-5 text-sm">
+    {% icon "check-circle" %}
+    {% blocktrans with f=frais dv=plateforme.devise %}Frais d'inscription : {{ f }} {{ dv }} pour toutes les formations. Un lien de création de compte sera envoyé à l'étudiant après l'inscription.{% endblocktrans %}
+</div>
+{% endwith %}
+
 <form method="post" class="ua-form">
     {% csrf_token %}
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <section class="ua-card ua-card-pad">
-            <h2 class="ua-section-title mb-4">{% translate "Informations personnelles" %}</h2>
+            <h2 class="ua-section-title mb-4">{% translate "1. Étudiant" %}</h2>
             {% include "dashboard/_form.html" with form=form %}
         </section>
         <section class="ua-card ua-card-pad">
-            <h2 class="ua-section-title mb-4">{% translate "Première inscription" %}</h2>
+            <h2 class="ua-section-title mb-4">{% translate "2. Inscription" %}</h2>
             {% include "dashboard/_form.html" with form=enroll_form %}
         </section>
     </div>

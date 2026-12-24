@@ -22,8 +22,8 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
-from django.utils.encoding import force_bytes
-from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.translation import gettext_lazy as _
 
 from . import parametres
@@ -410,3 +410,60 @@ def password_reset_request_detail(request, request_id):
             'lien_reset': lien,
             'est_propre_demande': demande.user_id == request.user.id,
         })
+
+
+def lien_activation_compte(utilisateur, request=None):
+    """Lien signé à usage unique permettant de choisir le mot de passe initial.
+
+    Le jeton Django dépend du hash du mot de passe : il devient invalide dès
+    que l'étudiant a activé son compte.
+    """
+    chemin = reverse('core:activation-compte', kwargs={
+        'uidb64': urlsafe_base64_encode(force_bytes(utilisateur.pk)),
+        'token': default_token_generator.make_token(utilisateur),
+    })
+    return request.build_absolute_uri(chemin) if request is not None else chemin
+
+
+def activation_compte(request, uidb64, token):
+    """Première connexion : l'étudiant inscrit choisit son mot de passe."""
+    utilisateur = None
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        utilisateur = get_user_model().objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, get_user_model().DoesNotExist):
+        utilisateur = None
+
+    valide = (
+        utilisateur is not None
+        and not utilisateur.has_usable_password()
+        and default_token_generator.check_token(utilisateur, token)
+    )
+    if not valide:
+        return render(request, 'public/activation_compte.html', {
+            'valide': False,
+        }, status=400)
+
+    if request.method == 'POST':
+        form = NouveauMotDePasseForm(utilisateur, request.POST)
+        if form.is_valid():
+            form.save()
+            if utilisateur.account_status == AccountStatus.PENDING_APPROVAL:
+                utilisateur.account_status = AccountStatus.ACTIVE
+                utilisateur.save(update_fields=['account_status'])
+            log_audit(
+                request, 'ACCOUNT_ACTIVATED', 'User', str(utilisateur.pk),
+                after={'email': utilisateur.email},
+            )
+            messages.success(
+                request,
+                _("Votre compte est activé. Vous pouvez maintenant vous connecter."),
+            )
+            return redirect('core:login')
+    else:
+        form = NouveauMotDePasseForm(utilisateur)
+    return render(request, 'public/activation_compte.html', {
+        'valide': True,
+        'form': form,
+        'utilisateur': utilisateur,
+    })

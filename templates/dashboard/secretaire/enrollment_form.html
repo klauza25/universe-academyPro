@@ -10,7 +10,7 @@
 <div class="ua-page-head">
     <div>
         <h1 class="ua-page-title">{% if creating %}{% translate "Nouvelle inscription" %}{% else %}{% translate "Modifier l'inscription" %}{% endif %}</h1>
-        <p class="ua-page-sub">{% translate "Le montant net est calculé à partir du tarif et de la remise." %}</p>
+        <p class="ua-page-sub">{% translate "Choisissez l'étudiant et la formation : les frais sont fixes pour toutes les formations." %}</p>
     </div>
     {% if not creating %}
     <a href="{% url 'core:dashboard:enrollment-detail' enrollment.id %}" class="ua-btn ua-btn-ghost">{% translate "Retour" %}</a>
@@ -18,6 +18,13 @@
     <a href="{% url 'core:dashboard:student-list' %}" class="ua-btn ua-btn-ghost">{% translate "Retour" %}</a>
     {% endif %}
 </div>
+
+{% if creating %}
+<div class="ua-card ua-card-pad mb-5 max-w-2xl text-sm">
+    {% icon "check-circle" %}
+    {% blocktrans with f=frais_inscription dv=plateforme.devise %}Frais d'inscription : {{ f }} {{ dv }} pour toutes les formations.{% endblocktrans %}
+</div>
+{% endif %}
 
 <section class="ua-card ua-card-pad max-w-2xl">
     <form method="post" class="ua-form">

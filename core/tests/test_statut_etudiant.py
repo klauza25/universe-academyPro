@@ -18,7 +18,7 @@ def silence():
 
 
 class CreationDuCompteTests(BusinessTestBase):
-    """Le secrétariat ouvre un compte : l'approbation reste un acte distinct."""
+    """L'inscription rapide active le compte et fixe les frais à 10 000 FCFA."""
 
     def setUp(self):
         self.client = self.client_for(self.secretaire)
@@ -27,25 +27,19 @@ class CreationDuCompteTests(BusinessTestBase):
         base = {
             'first_name': 'Nouvelle', 'last_name': 'Inscrite',
             'email': 'nouvelle@test.local', 'phone': '+242060000501',
-            'address': 'Brazzaville', 'birth_date': '2000-01-01',
-            'password': 'NouvellePass123!', 'session': self.session.pk,
-            'status': Enrollment.Status.PENDING,
-            'start_date': self.local_date(), 'tariff_amount': '100000',
-            'discount_amount': '0', 'payment_plan': '', 'notes': '',
+            'session': self.session.pk,
         }
         base.update(modifications)
         return base
 
-    def test_un_dossier_en_attente_laisse_le_compte_en_attente(self):
+    def test_inscription_rapide_active_le_compte_et_fixe_les_frais(self):
         self.client.post(reverse('core:dashboard:student-create'), self.payload())
         student = User.objects.get(email='nouvelle@test.local')
-        self.assertEqual(student.account_status, AccountStatus.PENDING_APPROVAL)
-
-    def test_un_dossier_active_vaut_approbation_immediate(self):
-        self.client.post(reverse('core:dashboard:student-create'),
-                         self.payload(status=Enrollment.Status.ACTIVE))
-        student = User.objects.get(email='nouvelle@test.local')
         self.assertEqual(student.account_status, AccountStatus.ACTIVE)
+        self.assertFalse(student.has_usable_password())
+        dossier = Enrollment.objects.get(student=student)
+        self.assertEqual(dossier.net_amount, 10000)
+        self.assertEqual(dossier.status, Enrollment.Status.ACTIVE)
 
 
 class ValidationDuDossierTests(BusinessTestBase):

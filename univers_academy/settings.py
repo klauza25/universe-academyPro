@@ -37,6 +37,8 @@ VAPID_PRIVATE_KEY = os.getenv('VAPID_PRIVATE_KEY', '').strip()
 VAPID_SUBJECT = os.getenv('VAPID_SUBJECT', 'mailto:admin@univers-academy.com').strip()
 ABONNEMENT_OWNER_EMAIL = os.getenv(
     'ABONNEMENT_OWNER_EMAIL', 'japhetsamba52@gmail.com').strip().lower()
+# Frais d'inscription unique, identique pour toutes les formations.
+FRAIS_INSCRIPTION_FCFA = int(os.getenv('FRAIS_INSCRIPTION_FCFA', '10000'))
 
 INSTALLED_APPS = [
     'django.contrib.admin',

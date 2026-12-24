@@ -1,8 +1,11 @@
 """Dashboard Secrétariat : étudiants, inscriptions, dossiers et documents."""
+import logging
 import mimetypes
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q, Sum
@@ -14,12 +17,12 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
-from . import annee_academique
+from . import annee_academique, parametres
 from .decorators import business_write_required, enrollment_validation_required, role_required
 from .forms import (
     AvatarForm, EnrollmentForm, EnrollmentMonthlyPaymentForm,
-    NewEnrollmentForm, StudentDocumentForm, StudentEditForm,
-    StudentGroupForm, StudentForm,
+    FRAIS_INSCRIPTION, NewEnrollmentForm, QuickEnrollmentForm,
+    StudentDocumentForm, StudentEditForm, StudentGroupForm, StudentForm,
 )
 from .models import (
     Course, CourseSession, Enrollment, Payment, PaymentPause, Role,
@@ -27,8 +30,10 @@ from .models import (
     MOIS,
 )
 from .utils import log_audit
+from .views_auth import lien_activation_compte
 from .views_profile import changer_avatar
 
+logger = logging.getLogger(__name__)
 SECRETARIAT_ROLES = ('ASSISTANT_ADMIN', 'DIRECTION')
 
 
@@ -198,19 +203,11 @@ def student_create(request):
             with transaction.atomic():
                 student = form.save(commit=False)
                 student.username = student.email
-                # Un compte étudiant naît en attente d'approbation. Ouvrir
-                # d'emblée un dossier « Active », c'est déjà l'approuver.
-                student.account_status = (
-                    AccountStatus.ACTIVE
-                    if enroll_form.cleaned_data['status'] == Enrollment.Status.ACTIVE
-                    else AccountStatus.PENDING_APPROVAL
-                )
+                # L'inscription rapide ouvre le dossier et le compte d'emblée ;
+                # le mot de passe sera choisi via le lien envoyé à l'étudiant.
+                student.account_status = AccountStatus.ACTIVE
                 student.generate_internal_code(RoleKey.ETUDIANT)
-                password = form.cleaned_data.get('password')
-                if password:
-                    student.set_password(password)
-                else:
-                    student.set_unusable_password()
+                student.set_unusable_password()
                 student.save()
 
                 role = Role.objects.get(key=RoleKey.ETUDIANT)
@@ -222,16 +219,14 @@ def student_create(request):
                 enrollment = Enrollment.objects.create(
                     student=student,
                     session=enroll_form.cleaned_data['session'],
-                    status=enroll_form.cleaned_data['status'],
+                    status=Enrollment.Status.ACTIVE,
                     start_date=enroll_form.cleaned_data['start_date'],
                     monthly_tariff_amount=enroll_form.cleaned_data[
                         'monthly_tariff_amount'
                     ],
-                    tariff_amount=enroll_form.cleaned_data['tariff_amount'],
-                    discount_amount=enroll_form.cleaned_data['discount_amount'] or 0,
-                    net_amount=enroll_form.net_amount,
-                    payment_plan=enroll_form.cleaned_data['payment_plan'],
-                    notes=enroll_form.cleaned_data['notes'],
+                    tariff_amount=FRAIS_INSCRIPTION,
+                    discount_amount=0,
+                    net_amount=FRAIS_INSCRIPTION,
                     registered_by=request.user,
                 )
 
@@ -254,7 +249,13 @@ def student_create(request):
             )
             messages.success(
                 request,
-                _("Étudiant %(nom)s créé (%(code)s) et inscrit à %(formation)s.") % {'nom': student.get_full_name(), 'code': student.internal_code, 'formation': enrollment.session.course.title},
+                _("Étudiant %(nom)s créé (%(code)s) et inscrit à %(formation)s — frais d'inscription : %(frais)s %(dv)s. Envoyez-lui le lien de création de compte depuis sa fiche.") % {
+                    'nom': student.get_full_name(),
+                    'code': student.internal_code,
+                    'formation': enrollment.session.course.title,
+                    'frais': FRAIS_INSCRIPTION,
+                    'dv': parametres.devise(),
+                },
             )
             return redirect('core:dashboard:student-detail', student_id=student.id)
 
@@ -262,6 +263,7 @@ def student_create(request):
         'form': form,
         'enroll_form': enroll_form,
         'prospect': prospect,
+        'frais_inscription': FRAIS_INSCRIPTION,
         'creating': True,
     })
 
@@ -376,10 +378,64 @@ def student_detail(request, student_id):
             not request.user.is_elevated
             and request.user.has_any_role(*SECRETARIAT_ROLES)
         ),
+        'activation_link': (
+            lien_activation_compte(student, request)
+            if not student.has_usable_password() else ''
+        ),
+        'frais_inscription': FRAIS_INSCRIPTION,
         'audit_entries': AuditLog.objects.filter(
             entity_type='User', entity_id=str(student.id),
         ).select_related('actor').order_by('-created_at')[:20],
     })
+
+
+@role_required(*SECRETARIAT_ROLES)
+@require_POST
+def envoyer_lien_compte(request, student_id):
+    """Envoie à l'étudiant le lien signé lui permettant de créer son mot de passe."""
+    student = get_object_or_404(
+        _students_queryset(), id=student_id
+    )
+    if student.has_usable_password():
+        messages.warning(
+            request, _("Ce compte a déjà un mot de passe ; aucun lien à envoyer."))
+        return redirect('core:dashboard:student-detail', student_id=student.id)
+
+    lien = lien_activation_compte(student, request)
+    nom_app = parametres.ligne().nom
+    objet = _("Activez votre compte %(nom)s") % {'nom': nom_app}
+    corps = "\n\n".join(str(partie) for partie in [
+        _("Bonjour %(nom)s,") % {'nom': student.get_full_name() or student.email},
+        _("Votre inscription à %(nom)s est enregistrée.") % {'nom': nom_app},
+        _("Pour créer votre mot de passe et accéder à votre espace, ouvrez ce lien :"),
+        lien,
+        _("Ce lien est personnel et à usage unique."),
+    ])
+    envoye = 0
+    try:
+        envoye = send_mail(objet, corps, None, [student.email],
+                           fail_silently=False)
+    except Exception:
+        logger.exception("Envoi du lien d'activation impossible")
+
+    log_audit(
+        request, 'STUDENT_ACTIVATION_LINK_SENT', 'User', str(student.id),
+        after={'email': student.email, 'envoye': bool(envoye),
+               'link_path': lien_activation_compte(student)},
+    )
+    if envoye:
+        messages.success(
+            request,
+            _("Lien de création de compte envoyé à %(email)s.") % {
+                'email': student.email},
+        )
+    else:
+        messages.warning(
+            request,
+            _("E-mail non envoyé : transmettez le lien affiché sur la fiche à %(email)s.") % {
+                'email': student.email},
+        )
+    return redirect('core:dashboard:student-detail', student_id=student.id)
 
 
 def _retour_apres_ajout_groupe(request, student):
@@ -506,24 +562,38 @@ def enrollment_create(request):
     session_id = request.GET.get('session')
     if session_id:
         initial['session'] = session_id
-    form = EnrollmentForm(initial=initial)
+    form = QuickEnrollmentForm(initial=initial)
     if request.method == 'POST':
-        form = EnrollmentForm(request.POST)
+        form = QuickEnrollmentForm(request.POST)
         if form.is_valid():
-            enrollment = form.save(commit=False)
-            enrollment.registered_by = request.user
-            enrollment.save()
+            session = form.cleaned_data['session']
+            enrollment = Enrollment.objects.create(
+                student=form.cleaned_data['student'],
+                session=session,
+                status=Enrollment.Status.ACTIVE,
+                start_date=form.cleaned_data['start_date'],
+                monthly_tariff_amount=session.effective_monthly_fee,
+                tariff_amount=FRAIS_INSCRIPTION,
+                discount_amount=0,
+                net_amount=FRAIS_INSCRIPTION,
+                registered_by=request.user,
+            )
             log_audit(
                 request, 'ENROLLMENT_CREATE', 'Enrollment', str(enrollment.id),
                 after={'student': str(enrollment.student_id),
                        'session': str(enrollment.session_id),
                        'net': enrollment.net_amount},
             )
-            messages.success(request, _("Inscription enregistrée."))
+            messages.success(
+                request,
+                _("Inscription enregistrée : %(frais)s %(dv)s pour toutes les formations.") % {
+                    'frais': FRAIS_INSCRIPTION, 'dv': parametres.devise(),
+                },
+            )
             return redirect('core:dashboard:enrollment-detail',
                             enrollment_id=enrollment.id)
     return render(request, 'dashboard/secretaire/enrollment_form.html', {
-        'form': form, 'creating': True,
+        'form': form, 'creating': True, 'frais_inscription': FRAIS_INSCRIPTION,
     })
 
 

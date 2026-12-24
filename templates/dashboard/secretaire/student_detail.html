@@ -38,6 +38,34 @@
     </div>
 </div>
 
+{% if activation_link %}
+<section class="ua-card ua-card-pad mb-5" id="ua-activation-compte">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+            <h2 class="ua-section-title">{% translate "Lien de création de compte" %}</h2>
+            <p class="text-xs ua-muted mt-1">{% translate "L'étudiant choisit son mot de passe une seule fois via ce lien." %}</p>
+        </div>
+        {% if not is_elevated %}
+        <form method="post" action="{% url 'core:dashboard:envoyer-lien-compte' student.id %}">
+            {% csrf_token %}
+            <button type="submit" class="ua-btn ua-btn-primary">
+                {% icon "mail" %} {% translate "Envoyer le lien à l'étudiant" %}
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+        <input type="text" readonly value="{{ activation_link }}"
+               id="ua-lien-activation" onclick="this.select()"
+               class="flex-1 min-w-0 px-3 py-2 rounded-xl border text-xs"
+               style="border-color:#e6e7f5;">
+        {% translate "Copié" as copie_label %}
+        <button type="button" onclick="var c=document.getElementById('ua-lien-activation');c.select();document.execCommand('copy');this.textContent='{{ copie_label|escapejs }}';"
+                class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Copier" %}</button>
+    </div>
+</section>
+{% endif %}
+
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-5">
     {% include "dashboard/_stat.html" with label=lbl_total_paye value=total_paid icon="credit-card" tone="green" hint=hint_payes %}
     {% include "dashboard/_stat.html" with label=lbl_solde value=balance icon="trending-up" tone="amber" hint=plateforme.devise %}

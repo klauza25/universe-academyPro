@@ -22,16 +22,7 @@ class SecretariatTestBase(BusinessTestBase):
             'last_name': 'Étudiant',
             'email': 'nouveau@test.local',
             'phone': '+242060000501',
-            'address': 'Brazzaville',
-            'birth_date': '2000-01-01',
-            'password': 'NouveauPass123!',
             'session': self.session.pk,
-            'status': Enrollment.Status.ACTIVE,
-            'start_date': self.local_date(),
-            'tariff_amount': '100000',
-            'discount_amount': '10000',
-            'payment_plan': '2 versements',
-            'notes': '',
         }
         payload.update(overrides)
         return payload
@@ -98,23 +89,30 @@ class StudentManagementTests(SecretariatTestBase):
             reverse('core:dashboard:student-detail', args=[student.pk]),
             fetch_redirect_response=False,
         )
-        self.assertTrue(student.check_password('NouveauPass123!'))
+        self.assertFalse(student.has_usable_password())
+        self.assertEqual(student.account_status, 'ACTIVE')
         self.assertTrue(student.has_role(RoleKey.ETUDIANT))
         self.assertTrue(student.internal_code.startswith('UA-ETU'))
         enrollment = Enrollment.objects.get(student=student)
-        self.assertEqual(enrollment.tariff_amount, 100000)
-        self.assertEqual(enrollment.discount_amount, 10000)
-        self.assertEqual(enrollment.net_amount, 90000)
+        self.assertEqual(enrollment.tariff_amount, 10000)
+        self.assertEqual(enrollment.discount_amount, 0)
+        self.assertEqual(enrollment.net_amount, 10000)
+        self.assertEqual(enrollment.status, Enrollment.Status.ACTIVE)
         self.assertEqual(enrollment.registered_by, self.secretaire)
         self.assert_audited('STUDENT_CREATE', student.pk)
+        detail = self.client.get(
+            reverse('core:dashboard:student-detail', args=[student.pk]))
+        self.assertContains(detail, 'Envoyer le lien à l\'étudiant')
+        self.assertContains(detail, '/activer-compte/')
 
-    def test_student_create_without_password_creates_invitation(self):
-        self.client.post(
-            reverse('core:dashboard:student-create'),
-            self.student_payload(email='invite@test.local', password=''),
+    def test_student_create_short_forms_have_only_essential_fields(self):
+        from core.forms import NewEnrollmentForm, StudentForm
+
+        self.assertEqual(
+            set(StudentForm().fields),
+            {'first_name', 'last_name', 'email', 'phone'},
         )
-        student = User.objects.get(email='invite@test.local')
-        self.assertFalse(student.has_usable_password())
+        self.assertEqual(set(NewEnrollmentForm().fields), {'session'})
 
     def test_student_create_rejects_duplicate_email(self):
         response = self.client.post(
@@ -437,20 +435,15 @@ class EnrollmentManagementTests(SecretariatTestBase):
         self.assertEqual(payment.motif, Payment.Motif.MONTHLY)
         self.assertEqual(self.enrollment.balance_due, 80000)
 
-    def test_enrollment_create_computes_net_amount(self):
+    def test_enrollment_create_uses_fixed_fee(self):
+        from core.forms import QuickEnrollmentForm
+
+        self.assertEqual(
+            set(QuickEnrollmentForm().fields), {'student', 'session'})
         student = self.make_user(RoleKey.ETUDIANT, 'etudiant3@test.local')
         response = self.client.post(
             reverse('core:dashboard:enrollment-create'),
-            {
-                'student': student.pk,
-                'session': self.session.pk,
-                'status': Enrollment.Status.ACTIVE,
-                'start_date': self.local_date(),
-                'tariff_amount': '120000',
-                'discount_amount': '20000',
-                'payment_plan': '',
-                'notes': '',
-            },
+            {'student': student.pk, 'session': self.session.pk},
         )
         enrollment = Enrollment.objects.get(student=student)
         self.assertRedirects(
@@ -459,27 +452,12 @@ class EnrollmentManagementTests(SecretariatTestBase):
                     args=[enrollment.pk]),
             fetch_redirect_response=False,
         )
-        self.assertEqual(enrollment.net_amount, 100000)
+        self.assertEqual(enrollment.tariff_amount, 10000)
+        self.assertEqual(enrollment.net_amount, 10000)
+        self.assertEqual(enrollment.status, Enrollment.Status.ACTIVE)
+        self.assertEqual(enrollment.start_date, self.today)
         self.assertEqual(enrollment.registered_by, self.secretaire)
         self.assert_audited('ENROLLMENT_CREATE', enrollment.pk)
-
-    def test_enrollment_rejects_discount_above_tariff(self):
-        student = self.make_user(RoleKey.ETUDIANT, 'etudiant4@test.local')
-        response = self.client.post(
-            reverse('core:dashboard:enrollment-create'),
-            {
-                'student': student.pk,
-                'session': self.session.pk,
-                'status': Enrollment.Status.ACTIVE,
-                'start_date': self.local_date(),
-                'tariff_amount': '50000',
-                'discount_amount': '60000',
-                'payment_plan': '',
-                'notes': '',
-            },
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(Enrollment.objects.filter(student=student).exists())
 
     def test_enrollment_rejects_duplicate_student_session(self):
         response = self.client.post(
