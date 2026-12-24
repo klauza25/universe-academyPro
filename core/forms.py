@@ -1136,7 +1136,19 @@ class LessonForm(PlaceholderMixin, forms.ModelForm):
 
 
 class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
-    """Groupe de formation : période, capacité et formateurs affectés."""
+    """Groupe de formation : période, capacité, durée et formateurs affectés."""
+
+    duration_months = forms.IntegerField(
+        label=_("Durée de la formation (mois)"),
+        required=False,
+        min_value=1,
+        widget=forms.NumberInput(attrs={
+            'class': INPUT_CLASS, 'min': 1, 'placeholder': _('Ex. 9'),
+        }),
+        help_text=_(
+            "Durée de la formation choisie, partagée par tous ses groupes."
+        ),
+    )
 
     class Meta:
         model = CourseSession
@@ -1189,6 +1201,16 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._course_initiale = getattr(self.instance, 'course_id', None)
+        self._duree_initiale = None
+        if self.instance.pk and self.instance.course_id:
+            self._duree_initiale = self.instance.course.duration_months
+            self.fields['duration_months'].initial = self._duree_initiale
+        elif (self.initial or {}).get('course'):
+            cours = Course.objects.filter(pk=self.initial['course']).first()
+            if cours:
+                self._duree_initiale = cours.duration_months
+                self.fields['duration_months'].initial = cours.duration_months
         if self.instance._state.adding:
             self.fields['name'].required = True
         for name in ('starts_at', 'ends_at'):
@@ -1241,6 +1263,22 @@ class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
                 )
         groupes.applique_la_regle(self)
         return cleaned
+
+    def save(self, commit=True):
+        session = super().save(commit=commit)
+        self.duree_modifiee = False
+        duree = self.cleaned_data.get('duration_months')
+        if commit and duree:
+            cours = session.course
+            # Si l'on change seulement de formation sans toucher à la durée,
+            # on garde la durée propre de la nouvelle formation.
+            if (self._course_initiale == cours.pk
+                    or duree != self._duree_initiale):
+                if cours.duration_months != duree:
+                    cours.duration_months = duree
+                    cours.save(update_fields=['duration_months'])
+                    self.duree_modifiee = True
+        return session
 
 
 def _normaliser_nom(valeur):

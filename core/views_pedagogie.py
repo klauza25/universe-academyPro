@@ -415,11 +415,19 @@ def course_session_create(request):
     if request.method == 'POST':
         form = CourseSessionForm(request.POST)
         if form.is_valid():
+            duree_avant = form.cleaned_data['course'].duration_months
             session = form.save()
+            if getattr(form, 'duree_modifiee', False):
+                log_audit(
+                    request, 'COURSE_EDIT', 'Course', str(session.course_id),
+                    before={'duration_months': duree_avant},
+                    after={'duration_months': session.course.duration_months},
+                )
             log_audit(
                 request, 'COURSE_SESSION_CREATE', 'CourseSession',
                 str(session.id),
                 after={'course': str(session.course_id),
+                       'course_duration_months': session.course.duration_months,
                        'starts_at': str(session.starts_at),
                        'ends_at': str(session.ends_at),
                        'status': session.status,
@@ -441,6 +449,7 @@ def course_session_edit(request, session_id):
     if request.method == 'POST':
         before = {
             'course': str(session.course_id),
+            'course_duration_months': session.course.duration_months,
             'starts_at': str(session.starts_at),
             'ends_at': str(session.ends_at),
             'status': session.status,
@@ -449,11 +458,18 @@ def course_session_edit(request, session_id):
         form = CourseSessionForm(request.POST, instance=session)
         if form.is_valid():
             session = form.save()
+            if getattr(form, 'duree_modifiee', False):
+                log_audit(
+                    request, 'COURSE_EDIT', 'Course', str(session.course_id),
+                    before={'duration_months': before['course_duration_months']},
+                    after={'duration_months': session.course.duration_months},
+                )
             log_audit(
                 request, 'COURSE_SESSION_EDIT', 'CourseSession',
                 str(session.id),
                 before=before,
                 after={'course': str(session.course_id),
+                       'course_duration_months': session.course.duration_months,
                        'starts_at': str(session.starts_at),
                        'ends_at': str(session.ends_at),
                        'status': session.status,

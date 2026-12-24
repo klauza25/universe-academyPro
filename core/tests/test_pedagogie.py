@@ -929,6 +929,51 @@ class CourseSessionGroupTests(PedagogyTestBase):
         payload.update(overrides)
         return payload
 
+    def test_duree_de_la_formation_modifiable_depuis_le_groupe(self):
+        self.assertEqual(self.course.duration_months, 3)
+        url = reverse(
+            'core:dashboard:course-session-edit', args=[self.session.id])
+        client = self.client_for(self.direction)
+        self.assertContains(client.get(url), 'Durée de la formation (mois)')
+
+        response = client.post(url, self.group_payload(duration_months=8))
+        self.assertRedirects(
+            response, reverse('core:dashboard:course-sessions'),
+            fetch_redirect_response=False,
+        )
+        self.course.refresh_from_db()
+        self.assertEqual(self.course.duration_months, 8)
+        self.assert_audited('COURSE_EDIT', self.course.pk)
+        self.assertContains(client.get(url), 'value="8"')
+
+    def test_changer_de_formation_sans_toucher_a_la_duree_conserve_celle_ci(self):
+        autre = Course.objects.create(
+            title='Bureautique avancée', domain='Informatique',
+            description='Autre formation', duration_months=6,
+            fee_amount=120000,
+        )
+        url = reverse(
+            'core:dashboard:course-session-edit', args=[self.session.id])
+        # La durée envoyée reste celle de la formation d'origine : on ne
+        # doit pas écraser la durée de la nouvelle formation.
+        self.client_for(self.direction).post(
+            url, self.group_payload(course=autre.id,
+                                    duration_months=self.course.duration_months))
+        autre.refresh_from_db()
+        self.assertEqual(autre.duration_months, 6)
+
+    def test_creation_de_groupe_peut_fixer_la_duree_de_la_formation(self):
+        response = self.client_for(self.direction).post(
+            reverse('core:dashboard:course-session-create'),
+            self.group_payload(name='Groupe durée 12', duration_months=12),
+        )
+        self.assertRedirects(
+            response, reverse('core:dashboard:course-sessions'),
+            fetch_redirect_response=False,
+        )
+        self.course.refresh_from_db()
+        self.assertEqual(self.course.duration_months, 12)
+
     def test_assistant_peut_renseigner_le_montant_mensuel_du_groupe(self):
         from core.models import Enrollment
         dossier, _ = Enrollment.objects.get_or_create(

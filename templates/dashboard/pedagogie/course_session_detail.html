@@ -53,6 +53,7 @@
         <h2 class="ua-section-title mb-4">{% translate "Informations du groupe" %}</h2>
         <dl class="space-y-3 text-sm">
             <div><dt class="text-xs ua-muted">{% translate "Formation" %}</dt><dd>{{ session.course.title }}</dd></div>
+            <div><dt class="text-xs ua-muted">{% translate "Durée de la formation" %}</dt><dd>{% blocktrans with d=session.course.duration_months %}{{ d }} mois{% endblocktrans %}</dd></div>
             <div><dt class="text-xs ua-muted">{% translate "Période" %}</dt><dd>{{ session.starts_at|date:"d/m/Y" }} → {{ session.ends_at|date:"d/m/Y" }}</dd></div>
             <div><dt class="text-xs ua-muted">{% translate "Horaires" %}</dt><dd>{{ session.schedule|default:"—" }}</dd></div>
             <div><dt class="text-xs ua-muted">{% translate "Statut" %}</dt><dd>{{ session.get_status_display }}</dd></div>
