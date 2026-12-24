@@ -51,5 +51,10 @@
 
         <p class="ua-cloche-vide" id="ua-cloche-vide"
            {% if total %}hidden{% endif %}>{% translate "Rien à traiter : tout est à jour." %}</p>
+
+        <button type="button" id="ua-push-enable" hidden
+                class="ua-btn ua-btn-light ua-cloche-lire">
+            {% icon "bell" %} {% translate "Activer les notifications et la sonnerie" %}
+        </button>
     </div>
 </details>

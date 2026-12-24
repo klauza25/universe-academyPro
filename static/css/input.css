@@ -262,62 +262,6 @@ html {
 
 .ua-nav [hidden] { display: none !important; }
 
-/* Sections repliables de la barre latérale. */
-.ua-nav-section {
-    margin: 3px 0;
-    border-radius: 12px;
-}
-
-.ua-nav-section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 9px 14px;
-    cursor: pointer;
-    list-style: none;
-    border-radius: 12px;
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--ua-nav-label);
-    transition: background-color 0.16s ease, color 0.16s ease;
-}
-
-.ua-nav-section-head::-webkit-details-marker { display: none; }
-.ua-nav-section-head::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-right: 1.6px solid currentColor;
-    border-bottom: 1.6px solid currentColor;
-    transform: rotate(-45deg);
-    flex: none;
-    margin-right: -2px;
-    transition: transform 0.16s ease;
-}
-.ua-nav-section[open] .ua-nav-section-head::before {
-    transform: rotate(45deg);
-}
-.ua-nav-section-head:hover {
-    background: var(--ua-nav-hover-bg);
-    color: var(--ua-nav-hover-text);
-}
-.ua-nav-section[open] > .ua-nav-section-head {
-    color: var(--ua-brand);
-}
-
-.ua-nav-section-count {
-    margin-left: auto;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--ua-brand-soft);
-    color: var(--ua-brand-dark);
-    font-size: 0.62rem;
-    letter-spacing: 0;
-}
-
 .ua-nav-label {
     font-size: 0.64rem;
     font-weight: 700;

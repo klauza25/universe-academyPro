@@ -123,13 +123,6 @@
 
                 {% cloche %}
 
-                <button type="button" id="ua-push-enable" hidden
-                        class="ua-icon-btn ua-topbar-secondaire"
-                        title="{% translate 'Activer les notifications et la sonnerie' %}"
-                        aria-label="{% translate 'Activer les notifications et la sonnerie' %}">
-                    {% icon "bell" %}
-                </button>
-
                 <button type="button" class="ua-icon-btn ua-topbar-secondaire" id="ua-son-btn"
                         title="{% translate 'Sons de notification' %}"
                         aria-label="{% translate 'Activer ou couper les sons de notification' %}">
@@ -288,5 +281,5 @@ function uaBasculerTheme() {
 //-->
 </script>
 <script src="{% static 'js/push-notifications.js' %}" defer></script>
-<script src="{% static 'js/ua-sidebar.js' %}" defer></script>
+<script src="{% static 'js/ua-sidebar.js' %}?v=20261224-plat" defer></script>
 {% endblock %}
