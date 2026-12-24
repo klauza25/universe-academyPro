@@ -1368,6 +1368,29 @@ class Notification(models.Model):
         ordering = ['-created_at']
 
 
+class PushSubscription(models.Model):
+    """Abonnement Web Push d'un appareil (navigateur / PWA) pour un compte."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='push_subscriptions'
+    )
+    endpoint = models.URLField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=300)
+    auth = models.CharField(max_length=300)
+    sound_enabled = models.BooleanField(default=True)
+    device_label = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'push_subscriptions'
+        ordering = ['-last_seen_at']
+
+    def __str__(self):
+        return f'{self.user.email} — {self.device_label or self.endpoint[:40]}'
+
+
 class Conversation(models.Model):
     """Fil privé entre deux comptes ou conversation d'un groupe de formation.
 

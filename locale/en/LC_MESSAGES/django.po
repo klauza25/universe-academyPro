@@ -6478,3 +6478,19 @@ msgstr "View staff"
 
 msgid "Voir les étudiants"
 msgstr "View students"
+
+msgid "Abonnement invalide."
+msgstr ""
+
+msgid "Activer les notifications et la sonnerie"
+msgstr "Enable notifications and sound"
+
+msgid ""
+"Les notifications et la sonnerie sont actives, même hors de l’application."
+msgstr "Notifications and sound are active, even outside the app."
+
+msgid "Notification de test"
+msgstr "Test notification"
+
+msgid "Requête invalide."
+msgstr ""

@@ -32,6 +32,9 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 GA4_MEASUREMENT_ID = os.getenv('GA4_MEASUREMENT_ID', '').strip()
+VAPID_PUBLIC_KEY = os.getenv('VAPID_PUBLIC_KEY', '').strip()
+VAPID_PRIVATE_KEY = os.getenv('VAPID_PRIVATE_KEY', '').strip()
+VAPID_SUBJECT = os.getenv('VAPID_SUBJECT', 'mailto:admin@univers-academy.com').strip()
 
 INSTALLED_APPS = [
     'django.contrib.admin',
