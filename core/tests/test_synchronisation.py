@@ -356,6 +356,28 @@ class CheminJournalTest(SimpleTestCase):
             self.assertTrue(
                 Path(appel.call_args.kwargs['classeur']).is_absolute())
 
+    def test_journal_seul_sans_formations_ne_fait_pas_echouer_la_sync(self):
+        from unittest.mock import patch
+
+        from core.management.commands.synchroniser_classeurs import Command
+
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / 'journal.xlsx'
+            chemin.write_bytes(b'x')
+            commande = Command()
+            with patch(
+                'core.management.commands.analyser_donnees.Command.collecter',
+                autospec=True,
+                side_effect=lambda self, dossier: setattr(self, 'catalogue', {}),
+            ), patch(
+                'core.management.commands.synchroniser_classeurs.call_command'
+            ) as appel:
+                commande._importer(Path(dossier), {chemin: 'journal'}, {
+                    'importer': 'auto', 'caisse': None,
+                    'details': 14, 'efface': False,
+                })
+            self.assertEqual(appel.call_args.args[0], 'importer_feuille')
+
 
 class PythonAnywhereSyncTest(SimpleTestCase):
     def test_synchronise_immediatement_et_persiste_apres_succes(self):

@@ -199,10 +199,23 @@ class Command(BaseCommand):
         caisse_option = {'caisse': caisse} if caisse else {}
 
         if choisi in ('auto', 'formations'):
-            self.stdout.write(self.style.MIGRATE_HEADING(
-                '\nVague 1 — formations'))
-            call_command('importer_formations', repertoire=str(dossier),
-                         ecrire=True, **sortie)
+            from .analyser_donnees import Command as Analyseur
+
+            analyseur = Analyseur()
+            analyseur.collecter(dossier)
+            if not analyseur.catalogue:
+                if choisi == 'formations':
+                    raise CommandError(
+                        'Aucun intitulé de formation reconnu dans les classeurs : '
+                        'ajoutez un classeur d’élèves aux sources puis relancez.')
+                self.stdout.write(self.style.WARNING(
+                    '\nVague 1 — formations ignorée : aucun tableau de formations '
+                    'reconnu (seuls des journaux de caisse ?).'))
+            else:
+                self.stdout.write(self.style.MIGRATE_HEADING(
+                    '\nVague 1 — formations'))
+                call_command('importer_formations', repertoire=str(dossier),
+                             ecrire=True, **sortie)
 
         if choisi in ('auto', 'etudiants'):
             for chemin, categorie in classement.items():
